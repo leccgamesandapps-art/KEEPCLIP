@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Keepclip V1 A1.0.0 — one cloud, one server",
-  "engines": { "node": "20.x" },
+  "engines": { "node": "26.x" },
   "scripts": {
     "build": "echo Keepclip static + API — no compile step"
   },
