@@ -2,10 +2,10 @@
   "name": "keepclip",
   "version": "1.0.0",
   "private": true,
-  "description": "Keepclip V1 A1.0.0 — one cloud, one server",
+  "description": "Keepclip V1.0.0 — one cloud, one server, creator tools",
   "engines": { "node": "26.x" },
   "scripts": {
-    "build": "echo Keepclip static + API — no compile step"
+    "build": "echo Keepclip V1.0.0 static + API"
   },
   "dependencies": {
     "@vercel/blob": "^0.27.0",
