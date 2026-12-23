@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "description": "Keepclip V1 A1.0.0 — one cloud, one server",
-  "engines": { "node": ">=18" },
+  "engines": { "node": "20.x" },
+  "scripts": {
+    "build": "echo Keepclip static + API — no compile step"
+  },
   "dependencies": {
     "@vercel/blob": "^0.27.0",
     "tweetnacl": "^1.0.3"
