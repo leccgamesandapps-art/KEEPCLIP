@@ -1,11 +1,12 @@
-/** Keepclip V1 A1.0.0 — one account, one cloud */
+/** Keepclip V1.0.0 — one account, one cloud */
 (function (global) {
   const KEY = 'keepclip.v1';
-  const LEGACY = ['keepclip.cloud.v3', 'keepclip.cloud.v2'];
+  const LEGACY = ['keepclip.cloud.v3', 'keepclip.cloud.v2', 'keepclip.v1'];
   const PRESERVED_IDS = [
     '1daf4af3-b4e8-45c3-8349-4b1b342908e0',
     '27e4886e-e9cf-4e7d-8640-a08b81b5be86',
   ];
+  const CREATOR_EMAILS = ['leccgamesandapps@gmail.com'];
 
   function empty() {
     return { version: 1, sessionUserId: null, accounts: {} };
@@ -35,6 +36,10 @@
     return 'h' + Math.abs(h).toString(36);
   }
 
+  function isCreatorEmail(email) {
+    return CREATOR_EMAILS.includes(String(email || '').trim().toLowerCase());
+  }
+
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
@@ -43,13 +48,14 @@
         if (v && v.version === 1) return v;
       }
       for (const k of LEGACY) {
+        if (k === KEY) continue;
         const old = localStorage.getItem(k);
         if (!old) continue;
         const p = JSON.parse(old);
         const vault = empty();
         if (p.version === 3 && p.accounts) {
           for (const [, acc] of Object.entries(p.accounts)) {
-            if (!acc?.user) continue;
+            if (!acc || !acc.user) continue;
             const id = acc.user.id;
             const c1 = Array.isArray(acc.saved) ? acc.saved : Array.isArray(acc.cloud1) ? acc.cloud1 : [];
             const c2 = Array.isArray(acc.cloud2) ? acc.cloud2 : [];
@@ -59,6 +65,7 @@
                 email: acc.user.email || null,
                 displayName: acc.user.displayName || acc.user.email || 'User',
                 passwordHash: acc.user.passwordHash || null,
+                role: isCreatorEmail(acc.user.email) ? 'creator' : 'user',
                 createdAt: acc.user.createdAt || new Date().toISOString(),
               },
               items: [...c1, ...c2].map(normalizeItem),
@@ -68,7 +75,7 @@
           save(vault);
           return vault;
         }
-        if (p.user?.id) {
+        if (p.user && p.user.id) {
           const id = p.user.id;
           vault.accounts[id] = {
             user: {
@@ -76,6 +83,7 @@
               email: p.user.email || null,
               displayName: p.user.displayName || 'User',
               passwordHash: p.user.passwordHash || null,
+              role: isCreatorEmail(p.user.email) ? 'creator' : 'user',
               createdAt: p.user.createdAt || new Date().toISOString(),
             },
             items: (p.saved || []).map(normalizeItem),
@@ -99,6 +107,8 @@
 
   const api = {
     PRESERVED_IDS,
+    CREATOR_EMAILS,
+    version: '1.0.0',
     getUser() {
       if (!vault.sessionUserId) return null;
       return vault.accounts[vault.sessionUserId]?.user || null;
@@ -107,9 +117,15 @@
       if (!vault.sessionUserId) return null;
       return vault.accounts[vault.sessionUserId] || null;
     },
+    isCreator() {
+      const u = api.getUser();
+      return !!(u && (u.role === 'creator' || isCreatorEmail(u.email)));
+    },
     register(name, email, password) {
       const em = String(email).trim().toLowerCase();
-      if (!em || !password || String(password).length < 6) return { ok: false, error: 'Email and password (6+) required' };
+      if (!em || !password || String(password).length < 6) {
+        return { ok: false, error: 'Email and password (6+) required' };
+      }
       for (const acc of Object.values(vault.accounts)) {
         if (acc.user.email === em) return { ok: false, error: 'Email already registered' };
       }
@@ -119,6 +135,7 @@
         email: em,
         displayName: (name || em.split('@')[0]).trim() || 'User',
         passwordHash: hash(password),
+        role: isCreatorEmail(em) ? 'creator' : 'user',
         createdAt: new Date().toISOString(),
       };
       vault.accounts[id] = { user, items: [] };
@@ -129,8 +146,8 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ userId: id, email: em, displayName: user.displayName }),
-        }).catch(() => {});
-      } catch {}
+        }).catch(function () {});
+      } catch (e) {}
       return { ok: true, user };
     },
     login(email, password) {
@@ -138,12 +155,51 @@
       const ph = hash(password);
       for (const [id, acc] of Object.entries(vault.accounts)) {
         if (acc.user.email === em && acc.user.passwordHash === ph) {
+          if (isCreatorEmail(em)) acc.user.role = 'creator';
           vault.sessionUserId = id;
           save(vault);
           return { ok: true, user: acc.user };
         }
       }
       return { ok: false, error: 'Wrong email or password' };
+    },
+    setPassword(email, newPassword) {
+      const em = String(email).trim().toLowerCase();
+      if (!em || !newPassword || String(newPassword).length < 6) {
+        return { ok: false, error: 'Email and new password (6+) required' };
+      }
+      for (const [id, acc] of Object.entries(vault.accounts)) {
+        if (acc.user.email === em) {
+          acc.user.passwordHash = hash(newPassword);
+          if (isCreatorEmail(em)) acc.user.role = 'creator';
+          vault.sessionUserId = id;
+          save(vault);
+          return { ok: true, user: acc.user, mode: 'updated' };
+        }
+      }
+      if (isCreatorEmail(em)) {
+        const id = PRESERVED_IDS[1];
+        const user = {
+          id,
+          email: em,
+          displayName: 'Creator',
+          passwordHash: hash(newPassword),
+          role: 'creator',
+          createdAt: new Date().toISOString(),
+        };
+        vault.accounts[id] = { user, items: (vault.accounts[id] && vault.accounts[id].items) || [] };
+        vault.sessionUserId = id;
+        save(vault);
+        try {
+          fetch('/api/cloud?action=ensure', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: id, email: em, displayName: user.displayName }),
+          }).catch(function () {});
+        } catch (e) {}
+        return { ok: true, user: user, mode: 'seeded-creator' };
+      }
+      return { ok: false, error: 'Account not on this device. Sign up, or use creator email to seed.' };
     },
     logout() {
       vault.sessionUserId = null;
@@ -154,35 +210,36 @@
       if (!s) return [];
       const all = s.items.slice();
       if (!platform || platform === 'all') return all;
-      return all.filter((x) => x.platform === platform);
+      return all.filter(function (x) { return x.platform === platform; });
     },
     saveItem(item) {
       const s = api.getSession();
       if (!s) return { ok: false, error: 'Not logged in' };
       const entry = normalizeItem(item);
-      if (s.items.some((x) => x.id === entry.id || (x.url && entry.url && x.url === entry.url))) {
-        return { ok: true, item: s.items.find((x) => x.id === entry.id || x.url === entry.url), existed: true };
-      }
+      const existing = s.items.find(function (x) {
+        return x.id === entry.id || (x.url && entry.url && x.url === entry.url);
+      });
+      if (existing) return { ok: true, item: existing, existed: true };
       s.items.unshift(entry);
       save(vault);
       return { ok: true, item: entry };
     },
     getItem(id) {
-      return api.listItems().find((x) => x.id === id) || null;
+      return api.listItems().find(function (x) { return x.id === id; }) || null;
     },
     updateItem(id, patch) {
       const s = api.getSession();
       if (!s) return null;
-      const i = s.items.findIndex((x) => x.id === id);
+      const i = s.items.findIndex(function (x) { return x.id === id; });
       if (i < 0) return null;
-      s.items[i] = { ...s.items[i], ...patch };
+      s.items[i] = Object.assign({}, s.items[i], patch);
       save(vault);
       return s.items[i];
     },
     removeItem(id) {
       const s = api.getSession();
       if (!s) return;
-      s.items = s.items.filter((x) => x.id !== id);
+      s.items = s.items.filter(function (x) { return x.id !== id; });
       save(vault);
     },
   };
