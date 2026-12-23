@@ -1,0 +1,13 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/api/bot", "destination": "/api/interactions" },
+    { "source": "/api/keepclip", "destination": "/api/interactions" },
+    { "source": "/share/:code", "destination": "/share.html?code=:code" },
+    { "source": "/dashboard", "destination": "/dashboard.html" },
+    { "source": "/start", "destination": "/start.html" },
+    { "source": "/docs", "destination": "/docs.html" },
+    { "source": "/discord", "destination": "/discord.html" }
+  ]
+}
