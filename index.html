@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Keepclip V1 A1.0.0</title>
+<link rel="stylesheet" href="/public/css/app.css"/>
+<script src="/public/js/session.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="/"><span class="mark">K</span> Keepclip</a>
+    <nav class="nav">
+      <a href="/start.html">Sign in</a>
+      <a href="/docs.html">Docs</a>
+      <a href="/discord.html">Discord</a>
+    </nav>
+  </div>
+  <section class="hero">
+    <p class="badge">V1 A1.0.0 · One cloud</p>
+    <h1>Save public clips. One account. One cloud.</h1>
+    <p class="muted">TikTok · Instagram · Threads · YouTube — auto-detected. Share with YourCode.</p>
+    <div class="row" style="margin-top:16px">
+      <a class="btn btn-primary" href="/start.html#signup">Create account</a>
+      <a class="btn" href="/start.html#signin">Log in</a>
+      <a class="btn btn-ghost" href="/docs.html">Docs</a>
+    </div>
+  </section>
+  <div class="card" style="margin-top:24px">
+    <h2>Dashboard</h2>
+    <p class="muted">Paste any supported link. Platform is detected automatically. Filter saved items by platform.</p>
+    <a class="btn btn-primary" href="/dashboard.html#link">Open dashboard</a>
+  </div>
+  <p class="footer">Keepclip V1 A1.0.0</p>
+</div>
+<script>
+  if (KC.getUser()) location.replace('/dashboard.html#home');
+</script>
+</body>
+</html>
