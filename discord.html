@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Discord — Keepclip</title>
+<link rel="stylesheet" href="/public/css/app.css"/>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="/"><span class="mark">K</span> Keepclip</a>
+    <nav class="nav">
+      <a href="/dashboard.html#home">Dashboard</a>
+      <a href="/docs.html">Docs</a>
+    </nav>
+  </div>
+  <h1>Discord bot</h1>
+  <div class="card">
+    <h2>Commands</h2>
+    <ul class="fine">
+      <li><code>/keepclip connect</code></li>
+      <li><code>/keepclip verify</code></li>
+      <li><code>/keepclip disconnect</code></li>
+      <li><code>/keepclip share yourcode:&lt;code&gt;</code> — all platforms</li>
+      <li><code>/keepclip help</code></li>
+      <li><code>/fanselect type:xscc</code></li>
+    </ul>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h2>Setup</h2>
+    <ol class="fine">
+      <li>Set Interactions Endpoint URL to <code>/api/interactions</code> on this deployment</li>
+      <li>Register commands:
+        <pre class="mono fine">curl -X POST "https://YOUR_HOST/api/discord?action=register" \
+  -H "Authorization: Bearer $DISCORD_BOT_API_SECRET"</pre>
+      </li>
+    </ol>
+  </div>
+  <p class="footer">Combined share — no yt_share</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Start — Keepclip</title>
+<link rel="stylesheet" href="/public/css/app.css"/>
+<script src="/public/js/session.js"></script>
+<script src="/public/js/app.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="brand" href="/"><span class="mark">K</span> Keepclip</a></div>
+  <div class="card" style="max-width:420px;margin:24px auto">
+    <div class="tabs">
+      <a href="#signup" data-mode="signup">Sign up</a>
+      <a href="#signin" data-mode="signin">Log in</a>
+    </div>
+    <h1 id="title">Create account</h1>
+    <p class="muted" id="sub">One account for the Keepclip cloud.</p>
+    <form id="form">
+      <label id="nameField">Name<input name="name" autocomplete="name" placeholder="Your name"/></label>
+      <label>Email<input name="email" type="email" required autocomplete="email" placeholder="you@email.com"/></label>
+      <label>Password<input name="password" type="password" required minlength="6" autocomplete="current-password"/></label>
+      <p class="err hidden" id="err"></p>
+      <button class="btn btn-primary" type="submit" style="width:100%">Continue</button>
+    </form>
+  </div>
+</div>
+<script>
+(function(){
+  if (KC.getUser()) { location.replace('/dashboard.html#home'); return; }
+  const form = document.getElementById('form');
+  const err = document.getElementById('err');
+  const nameField = document.getElementById('nameField');
+  function mode(){ return (location.hash||'#signup').includes('signin') ? 'signin' : 'signup'; }
+  function paint(){
+    const m = mode();
+    document.getElementById('title').textContent = m==='signin' ? 'Welcome back' : 'Create account';
+    document.getElementById('sub').textContent = m==='signin' ? 'Log in to open your cloud.' : 'One account for all platforms.';
+    nameField.classList.toggle('hidden', m==='signin');
+    document.querySelectorAll('[data-mode]').forEach(a=>a.classList.toggle('on', a.dataset.mode===m));
+  }
+  window.addEventListener('hashchange', paint); paint();
+  form.addEventListener('submit', (e)=>{
+    e.preventDefault();
+    err.classList.add('hidden');
+    const fd = new FormData(form);
+    const r = mode()==='signup'
+      ? KC.register(fd.get('name'), fd.get('email'), fd.get('password'))
+      : KC.login(fd.get('email'), fd.get('password'));
+    if (!r.ok) { err.textContent = r.error; err.classList.remove('hidden'); return; }
+    location.href = '/dashboard.html#home';
+  });
+})();
+</script>
+</body>
+</html>
