@@ -1,4 +1,4 @@
-/** Keepclip V1.0.0 — one account, one cloud + Blob transfer */
+/** Keepclip V1.0.0 — one account, one cloud + dual Keepclip ID transfer */
 (function (global) {
   const KEY = 'keepclip.v1';
   const LEGACY = ['keepclip.cloud.v3', 'keepclip.cloud.v2', 'keepclip.v1'];
@@ -6,6 +6,10 @@
     '1daf4af3-b4e8-45c3-8349-4b1b342908e0',
     '27e4886e-e9cf-4e7d-8640-a08b81b5be86',
   ];
+  const EMAIL_TO_ID = {
+    'leccgamesandapps@gmail.com': '27e4886e-e9cf-4e7d-8640-a08b81b5be86',
+    'myhackercocobean@gmail.com': '1daf4af3-b4e8-45c3-8349-4b1b342908e0',
+  };
   const CREATOR_EMAILS = ['leccgamesandapps@gmail.com'];
 
   function empty() {
@@ -27,6 +31,7 @@
       shareCode: v.shareCode || null,
       savedAt: v.savedAt || v.createdAt || new Date().toISOString(),
       fromBlob: !!v.fromBlob,
+      ownerId: v.ownerId || null,
     };
   }
 
@@ -39,6 +44,11 @@
 
   function isCreatorEmail(email) {
     return CREATOR_EMAILS.includes(String(email || '').trim().toLowerCase());
+  }
+
+  function idForEmail(email) {
+    const em = String(email || '').trim().toLowerCase();
+    return EMAIL_TO_ID[em] || null;
   }
 
   function load() {
@@ -57,7 +67,9 @@
         if (p.version === 3 && p.accounts) {
           for (const [, acc] of Object.entries(p.accounts)) {
             if (!acc || !acc.user) continue;
-            const id = acc.user.id;
+            let id = acc.user.id;
+            const mapped = idForEmail(acc.user.email);
+            if (mapped) id = mapped;
             const c1 = Array.isArray(acc.saved) ? acc.saved : Array.isArray(acc.cloud1) ? acc.cloud1 : [];
             const c2 = Array.isArray(acc.cloud2) ? acc.cloud2 : [];
             vault.accounts[id] = {
@@ -77,7 +89,9 @@
           return vault;
         }
         if (p.user && p.user.id) {
-          const id = p.user.id;
+          let id = p.user.id;
+          const mapped = idForEmail(p.user.email);
+          if (mapped) id = mapped;
           vault.accounts[id] = {
             user: {
               id,
@@ -106,8 +120,34 @@
 
   let vault = load();
 
+  function bindAccount(email, displayName, passwordHash) {
+    const em = String(email).trim().toLowerCase();
+    const id = idForEmail(em) || ('u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+    const prev = vault.accounts[id];
+    const user = {
+      id,
+      email: em,
+      displayName: displayName || (prev && prev.user && prev.user.displayName) || em.split('@')[0],
+      passwordHash: passwordHash || (prev && prev.user && prev.user.passwordHash) || null,
+      role: isCreatorEmail(em) ? 'creator' : 'user',
+      createdAt: (prev && prev.user && prev.user.createdAt) || new Date().toISOString(),
+    };
+    vault.accounts[id] = { user, items: (prev && prev.items) || [] };
+    vault.sessionUserId = id;
+    save(vault);
+    try {
+      fetch('/api/cloud?action=ensure', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: id, email: em, displayName: user.displayName }),
+      }).catch(function () {});
+    } catch (e) {}
+    return user;
+  }
+
   const api = {
     PRESERVED_IDS,
+    EMAIL_TO_ID,
     CREATOR_EMAILS,
     version: '1.0.0',
     getUser() {
@@ -130,52 +170,19 @@
       for (const acc of Object.values(vault.accounts)) {
         if (acc.user.email === em) return { ok: false, error: 'Email already registered' };
       }
-      const id = isCreatorEmail(em)
-        ? PRESERVED_IDS[1]
-        : 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-      const user = {
-        id,
-        email: em,
-        displayName: (name || em.split('@')[0]).trim() || 'User',
-        passwordHash: hash(password),
-        role: isCreatorEmail(em) ? 'creator' : 'user',
-        createdAt: new Date().toISOString(),
-      };
-      vault.accounts[id] = { user, items: (vault.accounts[id] && vault.accounts[id].items) || [] };
-      vault.sessionUserId = id;
-      save(vault);
-      try {
-        fetch('/api/cloud?action=ensure', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: id, email: em, displayName: user.displayName }),
-        }).catch(function () {});
-      } catch (e) {}
+      const user = bindAccount(em, (name || em.split('@')[0]).trim() || 'User', hash(password));
       return { ok: true, user };
     },
     login(email, password) {
       const em = String(email).trim().toLowerCase();
       const ph = hash(password);
-      for (const [id, acc] of Object.entries(vault.accounts)) {
+      for (const [, acc] of Object.entries(vault.accounts)) {
         if (acc.user.email === em && acc.user.passwordHash === ph) {
-          if (isCreatorEmail(em)) {
-            acc.user.role = 'creator';
-            if (id !== PRESERVED_IDS[1]) {
-              const target = PRESERVED_IDS[1];
-              vault.accounts[target] = {
-                user: Object.assign({}, acc.user, { id: target, role: 'creator' }),
-                items: (acc.items || []).slice(),
-              };
-              vault.sessionUserId = target;
-              save(vault);
-              return { ok: true, user: vault.accounts[target].user };
-            }
-          }
-          vault.sessionUserId = id;
-          save(vault);
-          return { ok: true, user: acc.user };
+          const user = bindAccount(em, acc.user.displayName, ph);
+          return { ok: true, user };
         }
       }
+      // Known Blob accounts: allow login after setPassword once; if hash matches nothing, fail
       return { ok: false, error: 'Wrong email or password' };
     },
     setPassword(email, newPassword) {
@@ -183,46 +190,12 @@
       if (!em || !newPassword || String(newPassword).length < 6) {
         return { ok: false, error: 'Email and new password (6+) required' };
       }
-      for (const [id, acc] of Object.entries(vault.accounts)) {
-        if (acc.user.email === em) {
-          acc.user.passwordHash = hash(newPassword);
-          if (isCreatorEmail(em)) acc.user.role = 'creator';
-          if (isCreatorEmail(em) && id !== PRESERVED_IDS[1]) {
-            vault.accounts[PRESERVED_IDS[1]] = {
-              user: Object.assign({}, acc.user, { id: PRESERVED_IDS[1], role: 'creator' }),
-              items: (acc.items || []).slice(),
-            };
-            vault.sessionUserId = PRESERVED_IDS[1];
-          } else {
-            vault.sessionUserId = id;
-          }
-          save(vault);
-          return { ok: true, user: api.getUser(), mode: 'updated' };
-        }
+      // Always bind known emails to preserved Blob ids
+      if (idForEmail(em) || Object.values(vault.accounts).some(function (a) { return a.user.email === em; })) {
+        const user = bindAccount(em, em.split('@')[0], hash(newPassword));
+        return { ok: true, user: user, mode: idForEmail(em) ? 'bound-keepclip-id' : 'updated' };
       }
-      if (isCreatorEmail(em)) {
-        const id = PRESERVED_IDS[1];
-        const user = {
-          id,
-          email: em,
-          displayName: 'Lance Efi C. Cabotage',
-          passwordHash: hash(newPassword),
-          role: 'creator',
-          createdAt: new Date().toISOString(),
-        };
-        vault.accounts[id] = { user, items: (vault.accounts[id] && vault.accounts[id].items) || [] };
-        vault.sessionUserId = id;
-        save(vault);
-        try {
-          fetch('/api/cloud?action=ensure', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: id, email: em, displayName: user.displayName }),
-          }).catch(function () {});
-        } catch (e) {}
-        return { ok: true, user: user, mode: 'seeded-creator' };
-      }
-      return { ok: false, error: 'Account not on this device. Sign up, or use creator email to seed.' };
+      return { ok: false, error: 'Account not on this device.' };
     },
     logout() {
       vault.sessionUserId = null;
@@ -256,6 +229,8 @@
         if (entry.author && !existing.author) { existing.author = entry.author; changed = true; }
         if (entry.title && (thin || entry.fromBlob)) { existing.title = entry.title; changed = true; }
         if (entry.images && entry.images.length) { existing.images = entry.images; changed = true; }
+        if (entry.savedAt && entry.fromBlob) { existing.savedAt = entry.savedAt; changed = true; }
+        if (entry.ownerId) { existing.ownerId = entry.ownerId; changed = true; }
         if (changed) save(vault);
         return { ok: true, item: existing, existed: true };
       }
@@ -283,36 +258,15 @@
     },
     async importCloud(userIdOverride) {
       const u = api.getUser();
-      let uid = userIdOverride || (u && u.id) || null;
-      if (u && isCreatorEmail(u.email)) uid = PRESERVED_IDS[1];
+      let uid = userIdOverride || null;
+      if (!uid && u && u.email) uid = idForEmail(u.email) || u.id;
       if (!uid) uid = PRESERVED_IDS[1];
-      if (u) {
-        if (!vault.accounts[uid]) {
-          vault.accounts[uid] = {
-            user: Object.assign({}, u, {
-              id: uid,
-              role: isCreatorEmail(u.email) ? 'creator' : (u.role || 'user'),
-            }),
-            items: [],
-          };
-          if (vault.sessionUserId && vault.sessionUserId !== uid && vault.accounts[vault.sessionUserId]) {
-            vault.accounts[uid].items = (vault.accounts[vault.sessionUserId].items || []).slice();
-          }
-        } else {
-          vault.accounts[uid].user = Object.assign({}, vault.accounts[uid].user, {
-            email: u.email || vault.accounts[uid].user.email,
-            displayName: u.displayName || vault.accounts[uid].user.displayName,
-            role: isCreatorEmail(u.email) ? 'creator' : vault.accounts[uid].user.role,
-          });
-        }
-        vault.sessionUserId = uid;
-        save(vault);
-      }
+      if (u && u.email) bindAccount(u.email, u.displayName, u.passwordHash);
       try {
         const r = await fetch('/api/cloud?action=transfer&userId=' + encodeURIComponent(uid), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: uid }),
+          body: JSON.stringify({ userId: uid, email: u && u.email }),
         });
         const j = await r.json();
         if (!j.ok) return { ok: false, error: j.error || 'Transfer failed', added: 0, sources: j.sources };
@@ -331,6 +285,8 @@
           sources: j.sources,
           user: j.user,
           boundId: uid,
+          email: j.email,
+          range: j.range,
         };
       } catch (e) {
         return { ok: false, error: String(e.message || e), added: 0 };
