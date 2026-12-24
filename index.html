@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Keepclip V1.0.0</title>
-<meta name="description" content="Save public TikTok, Instagram, Threads and YouTube clips. One cloud. YourCode shares."/>
+<title>Keepclip — save the clips you’d hate to lose</title>
+<meta name="description" content="Keepclip V1.0.0 — one account, one cloud. Save public TikTok, Instagram, Threads and YouTube clips. Share with YourCode."/>
+<meta name="theme-color" content="#ff4d2e"/>
 <link rel="stylesheet" href="/public/css/app.css"/>
 <script src="/public/js/session.js"></script>
 </head>
@@ -13,34 +14,52 @@
   <div class="top">
     <a class="brand" href="/"><span class="mark">K</span> Keepclip</a>
     <nav class="nav">
-      <a href="/start.html">Sign in</a>
       <a href="/docs.html">Docs</a>
       <a href="/discord.html">Discord</a>
+      <a class="btn-dark" href="/start.html#signin">Log in</a>
+      <a class="btn-primary" href="/start.html#signup">Sign up</a>
     </nav>
   </div>
+
   <section class="hero">
-    <p class="badge">V1.0.0 · One cloud · Auto platform</p>
-    <h1>Save public clips.<br/>One account. One cloud.</h1>
-    <p class="muted">TikTok · Instagram · Threads · YouTube — detected automatically. Share with YourCode on Vercel, DuckDNS, and Netlify.</p>
-    <div class="row" style="margin-top:16px">
-      <a class="btn btn-primary" href="/start.html#signup">Create account</a>
-      <a class="btn" href="/start.html#signin">Log in</a>
-      <a class="btn btn-ghost" href="/docs.html">Docs</a>
-    </div>
-  </section>
-  <div class="grid grid-2" style="margin-top:24px">
-    <div class="card">
-      <h2>Dashboard</h2>
-      <p class="muted">Paste any supported public link. Filter your library by platform.</p>
-      <a class="btn btn-primary" href="/dashboard.html#link">Open dashboard</a>
-    </div>
-    <div class="card">
-      <h2>Share</h2>
-      <p class="muted">One YourCode per clip. Works across hosts you deploy.</p>
+    <p class="kicker">Private archive · V1.0.0 · One cloud</p>
+    <h1>Keep the clips<br/><span class="accent">you’d hate to lose.</span></h1>
+    <p class="lead">Save public posts from TikTok, Instagram, Threads, and YouTube into one cloud — caption, creator, and media intact. Share with a single YourCode.</p>
+    <div class="row" style="margin-top:22px">
+      <a class="btn btn-primary" href="/start.html#signup">Open dashboard →</a>
       <a class="btn" href="/docs.html">How it works</a>
     </div>
+  </section>
+
+  <div class="feature-row">
+    <div class="card">
+      <div class="card-icon">1</div>
+      <h3>Auto platform</h3>
+      <p class="muted fine">Paste any supported public link. TikTok, Instagram, Threads, or YouTube — detected for you.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">2</div>
+      <h3>One library</h3>
+      <p class="muted fine">Filter by ALL · TIKTOK · INSTAGRAM · THREADS · YOUTUBE. Everything in one account.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">3</div>
+      <h3>YourCode share</h3>
+      <p class="muted fine">One code, three hosts: Vercel, DuckDNS, and Netlify when you deploy them.</p>
+    </div>
   </div>
-  <p class="footer">Keepclip V1.0.0 · Creators admin via account role</p>
+
+  <div class="card" style="margin-top:8px">
+    <p class="kicker">Clips library</p>
+    <h2>Built for saving, not scrolling</h2>
+    <p class="muted">Keepclip is a private archive. Public links only. Your session stays on your device; cloud identity and shares live on Vercel Blob when configured.</p>
+    <div class="row" style="margin-top:14px">
+      <a class="btn btn-primary" href="/dashboard.html#link">Paste a link</a>
+      <a class="btn" href="/start.html#signin">I already have an account</a>
+    </div>
+  </div>
+
+  <p class="footer">Keepclip V1.0.0 · One cloud · Creator tools on Admin</p>
 </div>
 <script>
   if (typeof KC !== 'undefined' && KC.getUser()) location.replace('/dashboard.html#home');

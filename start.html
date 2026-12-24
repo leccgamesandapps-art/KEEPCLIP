@@ -2,30 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Start — Keepclip V1.0.0</title>
+<title>Start — Keepclip</title>
 <link rel="stylesheet" href="/public/css/app.css"/>
 <script src="/public/js/session.js"></script>
 <script src="/public/js/app.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a class="brand" href="/"><span class="mark">K</span> Keepclip</a></div>
-  <div class="card" style="max-width:420px;margin:24px auto">
+  <div class="top">
+    <a class="brand" href="/"><span class="mark">K</span> Keepclip</a>
+    <nav class="nav"><a href="/docs.html">Docs</a></nav>
+  </div>
+  <div class="card" style="max-width:440px;margin:28px auto">
+    <p class="kicker">Account</p>
     <div class="tabs">
       <a href="#signup" data-mode="signup">Sign up</a>
       <a href="#signin" data-mode="signin">Log in</a>
     </div>
-    <h1 id="title">Create account</h1>
+    <h1 id="title" style="font-family:var(--display);font-size:1.75rem;margin:8px 0 6px">Create account</h1>
     <p class="muted" id="sub">One account for the Keepclip cloud.</p>
-    <form id="form">
+    <form id="form" style="margin-top:16px">
       <label id="nameField">Name<input name="name" autocomplete="name" placeholder="Your name"/></label>
       <label>Email<input name="email" type="email" required autocomplete="email" placeholder="you@email.com"/></label>
-      <label>Password<input name="password" type="password" required minlength="6" autocomplete="current-password"/></label>
+      <label>Password<input name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"/></label>
       <p class="err hidden" id="err"></p>
-      <button class="btn btn-primary" type="submit" style="width:100%" id="submitBtn">Continue</button>
+      <button class="btn btn-primary" type="submit" style="width:100%;margin-top:4px" id="submitBtn">Continue</button>
     </form>
   </div>
-  <p class="footer" style="text-align:center">Keepclip V1.0.0</p>
+  <p class="footer">Keepclip V1.0.0</p>
 </div>
 <script>
 (function(){
@@ -35,8 +39,7 @@
   const nameField = document.getElementById('nameField');
   function mode(){
     const h = location.hash || '#signup';
-    if (h.includes('signin')) return 'signin';
-    return 'signup';
+    return h.includes('signin') ? 'signin' : 'signup';
   }
   function paint(){
     const m = mode();
