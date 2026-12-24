@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Admin — Keepclip V1.0.0</title>
+<link rel="stylesheet" href="/public/css/app.css"/>
+<script src="/public/js/session.js"></script>
+<script src="/public/js/app.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="/dashboard.html#home"><span class="mark">K</span> Keepclip</a>
+    <nav class="nav">
+      <a href="#home" data-tab="home">Admin</a>
+      <a href="#change" data-tab="change">Change password</a>
+      <a href="/dashboard.html#settings">Dashboard</a>
+    </nav>
+  </div>
+  <p class="badge">Admin · Creator</p>
+
+  <section id="panel-home" class="card">
+    <h2>Admin</h2>
+    <p class="muted">Creator tools for Keepclip. Only creator accounts can use password change here.</p>
+    <p class="fine">Signed in as <strong id="adminName">…</strong></p>
+    <p class="fine" id="adminEmail"></p>
+    <p class="role-creator" id="roleLine"></p>
+    <div class="row" style="margin-top:16px">
+      <a class="btn btn-primary" href="#change">Change password</a>
+      <a class="btn" href="/dashboard.html#settings">Settings</a>
+      <a class="btn btn-ghost" href="/dashboard.html#saved">Saved</a>
+    </div>
+  </section>
+
+  <section id="panel-change" class="card hidden">
+    <h2>Change password</h2>
+    <p class="muted fine">Updates the password on this device for your signed-in account (or seeds creator if email matches).</p>
+    <form id="changeForm">
+      <label>Email<input name="email" type="email" required autocomplete="email" id="changeEmail"/></label>
+      <label>New password<input name="password" type="password" required minlength="6" autocomplete="new-password"/></label>
+      <label>Confirm<input name="confirm" type="password" required minlength="6" autocomplete="new-password"/></label>
+      <p class="err hidden" id="changeErr"></p>
+      <p class="ok hidden" id="changeOk"></p>
+      <button class="btn btn-primary" type="submit">Save new password</button>
+      <a class="btn btn-ghost" href="#home">Back</a>
+    </form>
+  </section>
+</div>
+<script>
+(function(){
+  if (!KC.getUser()) {
+    location.replace('/start.html#signin');
+    return;
+  }
+  const u = KC.getUser();
+  document.getElementById('adminName').textContent = u.displayName || 'User';
+  document.getElementById('adminEmail').textContent = u.email || '';
+  document.getElementById('roleLine').textContent = KC.isCreator() ? 'Creator · Admin' : 'User (change limited to this device account)';
+  document.getElementById('changeEmail').value = u.email || '';
+
+  function show(name){
+    document.getElementById('panel-home').classList.toggle('hidden', name !== 'home');
+    document.getElementById('panel-change').classList.toggle('hidden', name !== 'change');
+    document.querySelectorAll('[data-tab]').forEach(function(a){
+      a.classList.toggle('on', a.getAttribute('data-tab') === name);
+    });
+  }
+  function route(){
+    const h = (location.hash || '#home').replace(/^#/, '') || 'home';
+    if (h === 'change') show('change');
+    else show('home');
+  }
+  window.addEventListener('hashchange', route);
+  route();
+
+  document.getElementById('changeForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var err = document.getElementById('changeErr');
+    var ok = document.getElementById('changeOk');
+    err.classList.add('hidden');
+    ok.classList.add('hidden');
+    var fd = new FormData(e.target);
+    if (fd.get('password') !== fd.get('confirm')) {
+      err.textContent = 'Passwords do not match';
+      err.classList.remove('hidden');
+      return;
+    }
+    var r = KC.setPassword(fd.get('email'), fd.get('password'));
+    if (!r.ok) {
+      err.textContent = r.error || 'Failed';
+      err.classList.remove('hidden');
+      return;
+    }
+    ok.textContent = r.mode === 'seeded-creator' ? 'Creator password set on this device.' : 'Password updated.';
+    ok.classList.remove('hidden');
+  });
+})();
+</script>
+</body>
+</html>
