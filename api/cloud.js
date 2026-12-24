@@ -14,6 +14,12 @@ module.exports = async function handler(req, res) {
     '27e4886e-e9cf-4e7d-8640-a08b81b5be86',
   ];
 
+  /** Fixed email → Keepclip ID map (from previous repo / password manager accounts). */
+  const EMAIL_TO_ID = {
+    'leccgamesandapps@gmail.com': '27e4886e-e9cf-4e7d-8640-a08b81b5be86',
+    'myhackercocobean@gmail.com': '1daf4af3-b4e8-45c3-8349-4b1b342908e0',
+  };
+
   function inferPlatformAndUrl(vid, meta, files) {
     const m = meta || {};
     let platform = String(m.platform || m.source || '').toLowerCase();
@@ -59,12 +65,40 @@ module.exports = async function handler(req, res) {
     const listed = await list({ prefix: `db/users/${userId}.json`, token });
     if (listed.blobs[0] && listed.blobs[0].url) {
       const data = await (await fetch(listed.blobs[0].url)).json();
-      return res.status(200).json({ ok: true, created: false, user: data });
+      let changed = false;
+      if (body.email && !data.email) {
+        data.email = String(body.email).trim().toLowerCase();
+        changed = true;
+      }
+      if (body.displayName && !data.displayName) {
+        data.displayName = body.displayName;
+        changed = true;
+      }
+      // known map fill
+      for (const [em, id] of Object.entries(EMAIL_TO_ID)) {
+        if (id === userId && !data.email) {
+          data.email = em;
+          changed = true;
+        }
+      }
+      if (changed) {
+        await put(`db/users/${userId}.json`, JSON.stringify(data), {
+          access: 'public',
+          contentType: 'application/json',
+          token,
+          addRandomSuffix: false,
+        });
+      }
+      return res.status(200).json({ ok: true, created: false, user: data, patched: changed });
     }
+    const mappedEmail =
+      (body.email && String(body.email).trim().toLowerCase()) ||
+      Object.keys(EMAIL_TO_ID).find(function (em) { return EMAIL_TO_ID[em] === userId; }) ||
+      null;
     const user = {
       userId,
-      email: body.email || null,
-      displayName: body.displayName || null,
+      email: mappedEmail,
+      displayName: body.displayName || (mappedEmail ? mappedEmail.split('@')[0] : null),
       createdAt: new Date().toISOString(),
       version: 'V1.0.0',
     };
@@ -78,7 +112,20 @@ module.exports = async function handler(req, res) {
   }
 
   if (action === 'preserved') {
-    return res.status(200).json({ ok: true, ids: PRESERVED });
+    return res.status(200).json({
+      ok: true,
+      ids: PRESERVED,
+      accounts: [
+        {
+          userId: '27e4886e-e9cf-4e7d-8640-a08b81b5be86',
+          email: 'leccgamesandapps@gmail.com',
+        },
+        {
+          userId: '1daf4af3-b4e8-45c3-8349-4b1b342908e0',
+          email: 'myhackercocobean@gmail.com',
+        },
+      ],
+    });
   }
 
   async function loadOwnerLibrary(ownerId) {
@@ -147,8 +194,11 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: false, error: 'Blob token missing', items: [] });
     }
     const { list } = require('@vercel/blob');
+    let uid = userId || String(req.query.ownerId || '').trim();
+    const email = String(body.email || req.query.email || '').trim().toLowerCase();
+    if (!uid && email && EMAIL_TO_ID[email]) uid = EMAIL_TO_ID[email];
+
     let user = null;
-    const uid = userId || String(req.query.ownerId || '').trim();
     if (uid) {
       try {
         const listed = await list({ prefix: `db/users/${uid}.json`, token });
@@ -156,6 +206,11 @@ module.exports = async function handler(req, res) {
           user = await (await fetch(listed.blobs[0].url)).json();
         }
       } catch (e) {}
+    }
+    if (user && !user.email && EMAIL_TO_ID) {
+      for (const [em, id] of Object.entries(EMAIL_TO_ID)) {
+        if (id === uid) user.email = em;
+      }
     }
 
     const owners = [];
@@ -181,13 +236,22 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    // sort newest first by savedAt
+    merged.sort(function (a, b) {
+      return String(b.savedAt || '').localeCompare(String(a.savedAt || ''));
+    });
+
     return res.status(200).json({
       ok: true,
       userId: uid || null,
+      email: (user && user.email) || email || null,
       user: user,
       sources: sources,
       count: merged.length,
       items: merged,
+      range: merged.length
+        ? { earliest: merged[merged.length - 1].savedAt, latest: merged[0].savedAt }
+        : null,
     });
   }
 
