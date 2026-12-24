@@ -1,4 +1,4 @@
-/** Keepclip V1.0.0 — one account, one cloud */
+/** Keepclip V1.0.0 — one account, one cloud + Blob transfer */
 (function (global) {
   const KEY = 'keepclip.v1';
   const LEGACY = ['keepclip.cloud.v3', 'keepclip.cloud.v2', 'keepclip.v1'];
@@ -182,7 +182,7 @@
         const user = {
           id,
           email: em,
-          displayName: 'Creator',
+          displayName: 'Lance Efi C. Cabotage',
           passwordHash: hash(newPassword),
           role: 'creator',
           createdAt: new Date().toISOString(),
@@ -219,7 +219,20 @@
       const existing = s.items.find(function (x) {
         return x.id === entry.id || (x.url && entry.url && x.url === entry.url);
       });
-      if (existing) return { ok: true, item: existing, existed: true };
+      if (existing) {
+        // enrich thin local entries with better title/thumb when available
+        if ((!existing.title || existing.title === 'instagram' || existing.title === existing.platform) && entry.title) {
+          Object.assign(existing, {
+            title: entry.title || existing.title,
+            author: entry.author || existing.author,
+            thumb: entry.thumb || existing.thumb,
+            playUrl: entry.playUrl || existing.playUrl,
+            url: entry.url || existing.url,
+          });
+          save(vault);
+        }
+        return { ok: true, item: existing, existed: true };
+      }
       s.items.unshift(entry);
       save(vault);
       return { ok: true, item: entry };
@@ -241,6 +254,43 @@
       if (!s) return;
       s.items = s.items.filter(function (x) { return x.id !== id; });
       save(vault);
+    },
+    /** Pull Blob libraries for this Keepclip id (userId + cloudId_s1/s2) into local vault. */
+    async importCloud(userIdOverride) {
+      const u = api.getUser();
+      const uid = userIdOverride || (u && u.id) || PRESERVED_IDS[1];
+      if (!uid) return { ok: false, error: 'No user id', added: 0 };
+      // bind session to preserved creator id when importing for creator email
+      if (u && isCreatorEmail(u.email) && uid === PRESERVED_IDS[1]) {
+        if (!vault.accounts[uid]) {
+          vault.accounts[uid] = {
+            user: Object.assign({}, u, { id: uid, role: 'creator' }),
+            items: (api.getSession() && api.getSession().items) || [],
+          };
+        }
+        vault.sessionUserId = uid;
+        save(vault);
+      }
+      try {
+        const r = await fetch('/api/cloud?action=transfer&userId=' + encodeURIComponent(uid), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: uid }),
+        });
+        const j = await r.json();
+        if (!j.ok) return { ok: false, error: j.error || 'Transfer failed', added: 0, sources: j.sources };
+        let added = 0;
+        (j.items || []).forEach(function (it) {
+          const res = api.saveItem(it);
+          if (res.ok && !res.existed) added++;
+          else if (res.ok && res.existed) {
+            /* enriched */
+          }
+        });
+        return { ok: true, added: added, total: (j.items || []).length, sources: j.sources, user: j.user };
+      } catch (e) {
+        return { ok: false, error: String(e.message || e), added: 0 };
+      }
     },
   };
 
