@@ -4,33 +4,48 @@
 <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Share — Keepclip</title>
 <link rel="stylesheet" href="/public/css/app.css"/>
+<script src="/public/js/app.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a class="brand" href="/"><span class="mark">K</span> Share</a></div>
-  <div class="card" id="box"><p class="muted">Loading…</p></div>
+  <div class="top">
+    <a class="brand" href="/"><span class="mark">K</span> Keepclip</a>
+  </div>
+  <div class="card" id="box">
+    <p class="kicker">Shared clip</p>
+    <p class="muted">Loading…</p>
+  </div>
+  <p class="footer">Keepclip V1.0.0</p>
 </div>
 <script>
-(function(){
-  const parts = location.pathname.split('/').filter(Boolean);
-  let code = '';
-  if (parts[0]==='share' && parts[1]) code = parts[1];
-  if (!code) code = new URLSearchParams(location.search).get('code')||'';
-  code = code.toLowerCase().replace(/[^a-z0-9]/g,'');
+(async function(){
   const box = document.getElementById('box');
-  if (!code){ box.innerHTML='<p class="err">Missing share code</p>'; return; }
-  fetch('/api/share?action=public&code='+encodeURIComponent(code))
-    .then(r=>r.json())
-    .then(j=>{
-      if (!j.ok||!j.share){ box.innerHTML='<p class="err">'+(j.error||'Not found')+'</p>'; return; }
-      const s=j.share;
-      box.innerHTML = '<h1>'+(s.title||'Shared clip')+'</h1>'+
-        '<p class="fine">'+(s.platform||'')+' · '+(s.author||'')+'</p>'+
-        (s.thumb?'<img src="'+s.thumb+'" style="max-width:100%;border-radius:12px"/>':'')+
-        '<p class="fine"><a href="'+(s.url||'#')+'" target="_blank" rel="noopener">Original</a></p>'+
-        '<p class="fine mono">code '+code+'</p>';
-    })
-    .catch(()=> box.innerHTML='<p class="err">Failed to load</p>');
+  const params = new URLSearchParams(location.search);
+  const code = params.get('code') || (location.pathname.split('/').pop() || '');
+  if (!code || code === 'share.html') {
+    box.innerHTML = '<p class="err">Missing share code</p>';
+    return;
+  }
+  try {
+    const r = await fetch('/api/share?code=' + encodeURIComponent(code));
+    const j = await r.json();
+    if (!j.ok || !j.item) {
+      box.innerHTML = '<p class="err">' + (j.error || 'Share not found') + '</p>';
+      return;
+    }
+    const it = j.item;
+    const esc = (window.KCUI && KCUI.esc) ? KCUI.esc : function(s){ return String(s||''); };
+    const badge = (window.KCUI && KCUI.platformBadge) ? KCUI.platformBadge(it.platform) : (it.platform || '');
+    box.innerHTML =
+      (it.platform ? '<p>' + badge + '</p>' : '') +
+      '<h1 style="font-family:var(--display);font-size:1.6rem;margin:8px 0">' + esc(it.title || 'Clip') + '</h1>' +
+      '<p class="fine">' + esc(it.author || '') + '</p>' +
+      (it.thumb ? '<img class="preview-media" src="' + esc(it.thumb) + '" alt=""/>' : '') +
+      (it.url ? '<p class="row" style="margin-top:12px"><a class="btn btn-primary" href="' + esc(it.url) + '" target="_blank" rel="noopener">Open original</a></p>' : '') +
+      '<p class="fine mono" style="margin-top:12px">YourCode: ' + esc(code) + '</p>';
+  } catch (e) {
+    box.innerHTML = '<p class="err">Failed to load share</p>';
+  }
 })();
 </script>
 </body>
