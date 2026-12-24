@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Discord — Keepclip</title>
+<title>Discord bot — Keepclip</title>
 <link rel="stylesheet" href="/public/css/app.css"/>
 </head>
 <body>
@@ -10,33 +10,33 @@
   <div class="top">
     <a class="brand" href="/"><span class="mark">K</span> Keepclip</a>
     <nav class="nav">
-      <a href="/dashboard.html#home">Dashboard</a>
+      <a href="/dashboard.html">Dashboard</a>
       <a href="/docs.html">Docs</a>
     </nav>
   </div>
-  <h1>Discord bot</h1>
+  <section class="hero" style="padding-top:12px">
+    <p class="kicker">Integrations</p>
+    <h1 style="font-size:clamp(1.6rem,4vw,2.2rem)">Discord bot</h1>
+    <p class="lead">Combined share — one <span class="mono">/keepclip share</span> for all platforms (no separate yt_share).</p>
+  </section>
   <div class="card">
     <h2>Commands</h2>
-    <ul class="fine">
-      <li><code>/keepclip connect</code></li>
-      <li><code>/keepclip verify</code></li>
-      <li><code>/keepclip disconnect</code></li>
-      <li><code>/keepclip share yourcode:&lt;code&gt;</code> — all platforms</li>
-      <li><code>/keepclip help</code></li>
-      <li><code>/fanselect type:xscc</code></li>
+    <ul class="muted" style="line-height:1.8">
+      <li><span class="mono">/keepclip connect</span></li>
+      <li><span class="mono">/keepclip verify</span></li>
+      <li><span class="mono">/keepclip disconnect</span></li>
+      <li><span class="mono">/keepclip share yourcode:&lt;code&gt;</span> — all platforms</li>
+      <li><span class="mono">/keepclip help</span></li>
     </ul>
   </div>
-  <div class="card" style="margin-top:12px">
+  <div class="card" style="margin-top:14px">
     <h2>Setup</h2>
-    <ol class="fine">
-      <li>Set Interactions Endpoint URL to <code>/api/interactions</code> on this deployment</li>
-      <li>Register commands:
-        <pre class="mono fine">curl -X POST "https://YOUR_HOST/api/discord?action=register" \
-  -H "Authorization: Bearer $DISCORD_BOT_API_SECRET"</pre>
-      </li>
+    <ol class="muted fine" style="line-height:1.8">
+      <li>Set Interactions Endpoint URL to <span class="mono">/api/interactions</span> on this deployment.</li>
+      <li>Register commands via <span class="mono">POST /api/discord</span> with your bot bearer token.</li>
     </ol>
   </div>
-  <p class="footer">Combined share — no yt_share</p>
+  <p class="footer">Keepclip V1.0.0 · Combined share</p>
 </div>
 </body>
 </html>

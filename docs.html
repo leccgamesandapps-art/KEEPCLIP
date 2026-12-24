@@ -10,35 +10,34 @@
   <div class="top">
     <a class="brand" href="/"><span class="mark">K</span> Keepclip</a>
     <nav class="nav">
-      <a href="/dashboard.html#home">Dashboard</a>
+      <a href="/dashboard.html">Dashboard</a>
       <a href="/discord.html">Discord</a>
     </nav>
   </div>
-  <h1>Docs · V1 A1.0.0</h1>
-  <div class="card">
-    <h2>One cloud</h2>
-    <p class="muted">TikTok, Instagram, Threads, and YouTube live in a single library. Links are auto-detected — no platform picker.</p>
+  <section class="hero" style="padding-top:12px">
+    <p class="kicker">Documentation</p>
+    <h1 style="font-size:clamp(1.6rem,4vw,2.2rem)">How Keepclip works</h1>
+    <p class="lead">V1.0.0 — one account, one cloud, auto platform detection.</p>
+  </section>
+  <div class="grid grid-2">
+    <div class="card">
+      <h2>Save</h2>
+      <p class="muted fine">Sign in, open Link, paste a public URL. We detect TikTok, Instagram, Threads, or YouTube and fetch a preview. Save stores it in your local vault (and can sync with Blob).</p>
+    </div>
+    <div class="card">
+      <h2>Library</h2>
+      <p class="muted fine">Filter saved items with ALL / TIKTOK / INSTAGRAM / THREADS / YOUTUBE. Open any item for detail and share.</p>
+    </div>
+    <div class="card">
+      <h2>YourCode</h2>
+      <p class="muted fine">Share creates a short code. Links work on Vercel, DuckDNS, and Netlify when those hosts point at this app.</p>
+    </div>
+    <div class="card">
+      <h2>Import cloud</h2>
+      <p class="muted fine">Settings → Import cloud (Blob) pulls previous libraries tied to your Keepclip user id and cloud ids into this device.</p>
+    </div>
   </div>
-  <div class="card" style="margin-top:12px">
-    <h2>Dashboard routes</h2>
-    <ul class="fine">
-      <li><code>#home</code> — overview</li>
-      <li><code>#link</code> — paste any supported URL</li>
-      <li><code>#link_view_tiktok</code> · <code>#link_view_instagram</code> · <code>#link_view_threads</code> · <code>#link_view_youtube</code></li>
-      <li><code>#saved</code> — filters: ALL / TIKTOK / INSTAGRAM / THREADS / YOUTUBE</li>
-      <li><code>#saved_view_*</code> — open a saved item by platform</li>
-      <li><code>#settings</code> — account + logout</li>
-    </ul>
-  </div>
-  <div class="card" style="margin-top:12px">
-    <h2>Share</h2>
-    <p class="muted">One <strong>YourCode</strong> per saved item. Works on Vercel, DuckDNS, and Netlify hosts.</p>
-  </div>
-  <div class="card" style="margin-top:12px">
-    <h2>Discord</h2>
-    <p class="muted"><code>/keepclip share yourcode:…</code> — combined share (no separate yt_share).</p>
-  </div>
-  <p class="footer">Keepclip V1 A1.0.0</p>
+  <p class="footer">Keepclip V1.0.0</p>
 </div>
 </body>
 </html>
