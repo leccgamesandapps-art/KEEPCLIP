@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Dashboard - Keepclip V1 A1.0.0</title>
+<title>Dashboard — Keepclip V1.0.0</title>
 <link rel="stylesheet" href="/public/css/app.css"/>
 <script src="/public/js/session.js"></script>
 <script src="/public/js/app.js"></script>
@@ -18,7 +18,7 @@
       <a href="#settings" data-tab="settings">Settings</a>
     </nav>
   </div>
-  <p class="badge">V1 A1.0.0 · One cloud · Auto platform</p>
+  <p class="badge">V1.0.0 · One cloud · Auto platform</p>
 
   <section id="panel-home" class="card hidden">
     <h2>Home</h2>
@@ -78,10 +78,12 @@
     <p class="fine">Signed in as <strong id="setName">...</strong></p>
     <p class="fine" id="setEmail"></p>
     <div class="row" style="margin-top:16px">
-      <button class="btn btn-primary" id="btnLogout" type="button">Log out</button>
+      <button class="btn btn-primary" id="btnImportCloud" type="button">Import cloud (Blob)</button>
+      <button class="btn" id="btnLogout" type="button">Log out</button>
       <a class="btn btn-ghost" href="/docs.html">Docs</a>
       <a class="btn btn-ghost" href="/discord.html">Discord</a>
     </div>
+    <p class="fine" id="importMsg" style="margin-top:10px"></p>
   </section>
 </div>
 <script>
@@ -245,6 +247,20 @@
     e.preventDefault();
     savedFilter = a.getAttribute('data-filter');
     paintSaved();
+  });
+
+  var btnImp = document.getElementById('btnImportCloud');
+  if (btnImp) btnImp.addEventListener('click', async ()=>{
+    var msg = document.getElementById('importMsg');
+    if (msg) msg.textContent = 'Importing from Blob…';
+    var uid = (KC.getUser() && KC.getUser().id) || (KC.PRESERVED_IDS && KC.PRESERVED_IDS[1]);
+    var r = await KC.importCloud(uid);
+    if (msg) {
+      if (!r.ok) msg.textContent = 'Import failed: ' + (r.error || '');
+      else msg.textContent = 'Imported ' + r.added + ' new · ' + r.total + ' total from cloud' +
+        (r.sources ? ' (' + r.sources.map(function(s){return s.ownerId+':'+s.count}).join(', ') + ')' : '');
+    }
+    if (r.ok) location.hash = 'saved';
   });
 
   document.getElementById('btnLogout').addEventListener('click', ()=>{
