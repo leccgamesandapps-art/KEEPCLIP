@@ -26,6 +26,7 @@
       yourCode: v.yourCode || null,
       shareCode: v.shareCode || null,
       savedAt: v.savedAt || v.createdAt || new Date().toISOString(),
+      fromBlob: !!v.fromBlob,
     };
   }
 
@@ -129,7 +130,9 @@
       for (const acc of Object.values(vault.accounts)) {
         if (acc.user.email === em) return { ok: false, error: 'Email already registered' };
       }
-      const id = 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const id = isCreatorEmail(em)
+        ? PRESERVED_IDS[1]
+        : 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       const user = {
         id,
         email: em,
@@ -138,7 +141,7 @@
         role: isCreatorEmail(em) ? 'creator' : 'user',
         createdAt: new Date().toISOString(),
       };
-      vault.accounts[id] = { user, items: [] };
+      vault.accounts[id] = { user, items: (vault.accounts[id] && vault.accounts[id].items) || [] };
       vault.sessionUserId = id;
       save(vault);
       try {
@@ -155,7 +158,19 @@
       const ph = hash(password);
       for (const [id, acc] of Object.entries(vault.accounts)) {
         if (acc.user.email === em && acc.user.passwordHash === ph) {
-          if (isCreatorEmail(em)) acc.user.role = 'creator';
+          if (isCreatorEmail(em)) {
+            acc.user.role = 'creator';
+            if (id !== PRESERVED_IDS[1]) {
+              const target = PRESERVED_IDS[1];
+              vault.accounts[target] = {
+                user: Object.assign({}, acc.user, { id: target, role: 'creator' }),
+                items: (acc.items || []).slice(),
+              };
+              vault.sessionUserId = target;
+              save(vault);
+              return { ok: true, user: vault.accounts[target].user };
+            }
+          }
           vault.sessionUserId = id;
           save(vault);
           return { ok: true, user: acc.user };
@@ -172,9 +187,17 @@
         if (acc.user.email === em) {
           acc.user.passwordHash = hash(newPassword);
           if (isCreatorEmail(em)) acc.user.role = 'creator';
-          vault.sessionUserId = id;
+          if (isCreatorEmail(em) && id !== PRESERVED_IDS[1]) {
+            vault.accounts[PRESERVED_IDS[1]] = {
+              user: Object.assign({}, acc.user, { id: PRESERVED_IDS[1], role: 'creator' }),
+              items: (acc.items || []).slice(),
+            };
+            vault.sessionUserId = PRESERVED_IDS[1];
+          } else {
+            vault.sessionUserId = id;
+          }
           save(vault);
-          return { ok: true, user: acc.user, mode: 'updated' };
+          return { ok: true, user: api.getUser(), mode: 'updated' };
         }
       }
       if (isCreatorEmail(em)) {
@@ -220,17 +243,20 @@
         return x.id === entry.id || (x.url && entry.url && x.url === entry.url);
       });
       if (existing) {
-        // enrich thin local entries with better title/thumb when available
-        if ((!existing.title || existing.title === 'instagram' || existing.title === existing.platform) && entry.title) {
-          Object.assign(existing, {
-            title: entry.title || existing.title,
-            author: entry.author || existing.author,
-            thumb: entry.thumb || existing.thumb,
-            playUrl: entry.playUrl || existing.playUrl,
-            url: entry.url || existing.url,
-          });
-          save(vault);
+        const thin = !existing.title || existing.title === 'instagram' || existing.title === 'Clip'
+          || existing.title === existing.platform || existing.title === existing.id
+          || /^\d{10,}$/.test(String(existing.title));
+        let changed = false;
+        if (entry.thumb && (!existing.thumb || entry.fromBlob)) { existing.thumb = entry.thumb; changed = true; }
+        if (entry.playUrl && !existing.playUrl) { existing.playUrl = entry.playUrl; changed = true; }
+        if (entry.url && !existing.url) { existing.url = entry.url; changed = true; }
+        if (entry.platform && (existing.platform === 'web' || !existing.platform || entry.fromBlob)) {
+          existing.platform = entry.platform; changed = true;
         }
+        if (entry.author && !existing.author) { existing.author = entry.author; changed = true; }
+        if (entry.title && (thin || entry.fromBlob)) { existing.title = entry.title; changed = true; }
+        if (entry.images && entry.images.length) { existing.images = entry.images; changed = true; }
+        if (changed) save(vault);
         return { ok: true, item: existing, existed: true };
       }
       s.items.unshift(entry);
@@ -255,18 +281,29 @@
       s.items = s.items.filter(function (x) { return x.id !== id; });
       save(vault);
     },
-    /** Pull Blob libraries for this Keepclip id (userId + cloudId_s1/s2) into local vault. */
     async importCloud(userIdOverride) {
       const u = api.getUser();
-      const uid = userIdOverride || (u && u.id) || PRESERVED_IDS[1];
-      if (!uid) return { ok: false, error: 'No user id', added: 0 };
-      // bind session to preserved creator id when importing for creator email
-      if (u && isCreatorEmail(u.email) && uid === PRESERVED_IDS[1]) {
+      let uid = userIdOverride || (u && u.id) || null;
+      if (u && isCreatorEmail(u.email)) uid = PRESERVED_IDS[1];
+      if (!uid) uid = PRESERVED_IDS[1];
+      if (u) {
         if (!vault.accounts[uid]) {
           vault.accounts[uid] = {
-            user: Object.assign({}, u, { id: uid, role: 'creator' }),
-            items: (api.getSession() && api.getSession().items) || [],
+            user: Object.assign({}, u, {
+              id: uid,
+              role: isCreatorEmail(u.email) ? 'creator' : (u.role || 'user'),
+            }),
+            items: [],
           };
+          if (vault.sessionUserId && vault.sessionUserId !== uid && vault.accounts[vault.sessionUserId]) {
+            vault.accounts[uid].items = (vault.accounts[vault.sessionUserId].items || []).slice();
+          }
+        } else {
+          vault.accounts[uid].user = Object.assign({}, vault.accounts[uid].user, {
+            email: u.email || vault.accounts[uid].user.email,
+            displayName: u.displayName || vault.accounts[uid].user.displayName,
+            role: isCreatorEmail(u.email) ? 'creator' : vault.accounts[uid].user.role,
+          });
         }
         vault.sessionUserId = uid;
         save(vault);
@@ -280,14 +317,21 @@
         const j = await r.json();
         if (!j.ok) return { ok: false, error: j.error || 'Transfer failed', added: 0, sources: j.sources };
         let added = 0;
+        let enriched = 0;
         (j.items || []).forEach(function (it) {
           const res = api.saveItem(it);
           if (res.ok && !res.existed) added++;
-          else if (res.ok && res.existed) {
-            /* enriched */
-          }
+          else if (res.ok && res.existed) enriched++;
         });
-        return { ok: true, added: added, total: (j.items || []).length, sources: j.sources, user: j.user };
+        return {
+          ok: true,
+          added: added,
+          enriched: enriched,
+          total: (j.items || []).length,
+          sources: j.sources,
+          user: j.user,
+          boundId: uid,
+        };
       } catch (e) {
         return { ok: false, error: String(e.message || e), added: 0 };
       }
