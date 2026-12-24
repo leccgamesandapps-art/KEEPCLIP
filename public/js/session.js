@@ -1,4 +1,4 @@
-/** Keepclip V1.0.0 — one account, one cloud + dual Keepclip ID transfer */
+/** Keepclip V1.0.0 — dual Keepclip ID recovery + admin username */
 (function (global) {
   const KEY = 'keepclip.v1';
   const LEGACY = ['keepclip.cloud.v3', 'keepclip.cloud.v2', 'keepclip.v1'];
@@ -11,6 +11,8 @@
     'myhackercocobean@gmail.com': '1daf4af3-b4e8-45c3-8349-4b1b342908e0',
   };
   const CREATOR_EMAILS = ['leccgamesandapps@gmail.com'];
+  /** Username alias for admin tools (not stored as password in repo). */
+  const ADMIN_USER = 'keepclip-admin';
 
   function empty() {
     return { version: 1, sessionUserId: null, accounts: {} };
@@ -46,8 +48,14 @@
     return CREATOR_EMAILS.includes(String(email || '').trim().toLowerCase());
   }
 
+  function normalizeLoginId(emailOrUser) {
+    const s = String(emailOrUser || '').trim().toLowerCase();
+    if (s === ADMIN_USER) return 'leccgamesandapps@gmail.com';
+    return s;
+  }
+
   function idForEmail(email) {
-    const em = String(email || '').trim().toLowerCase();
+    const em = normalizeLoginId(email);
     return EMAIL_TO_ID[em] || null;
   }
 
@@ -121,7 +129,7 @@
   let vault = load();
 
   function bindAccount(email, displayName, passwordHash) {
-    const em = String(email).trim().toLowerCase();
+    const em = normalizeLoginId(email);
     const id = idForEmail(em) || ('u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
     const prev = vault.accounts[id];
     const user = {
@@ -149,6 +157,7 @@
     PRESERVED_IDS,
     EMAIL_TO_ID,
     CREATOR_EMAILS,
+    ADMIN_USER,
     version: '1.0.0',
     getUser() {
       if (!vault.sessionUserId) return null;
@@ -163,7 +172,7 @@
       return !!(u && (u.role === 'creator' || isCreatorEmail(u.email)));
     },
     register(name, email, password) {
-      const em = String(email).trim().toLowerCase();
+      const em = normalizeLoginId(email);
       if (!em || !password || String(password).length < 6) {
         return { ok: false, error: 'Email and password (6+) required' };
       }
@@ -174,7 +183,7 @@
       return { ok: true, user };
     },
     login(email, password) {
-      const em = String(email).trim().toLowerCase();
+      const em = normalizeLoginId(email);
       const ph = hash(password);
       for (const [, acc] of Object.entries(vault.accounts)) {
         if (acc.user.email === em && acc.user.passwordHash === ph) {
@@ -182,16 +191,14 @@
           return { ok: true, user };
         }
       }
-      // Known Blob accounts: allow login after setPassword once; if hash matches nothing, fail
       return { ok: false, error: 'Wrong email or password' };
     },
     setPassword(email, newPassword) {
-      const em = String(email).trim().toLowerCase();
+      const em = normalizeLoginId(email);
       if (!em || !newPassword || String(newPassword).length < 6) {
         return { ok: false, error: 'Email and new password (6+) required' };
       }
-      // Always bind known emails to preserved Blob ids
-      if (idForEmail(em) || Object.values(vault.accounts).some(function (a) { return a.user.email === em; })) {
+      if (idForEmail(em) || Object.values(vault.accounts).some(function (a) { return a.user.email === em; }) || em === 'leccgamesandapps@gmail.com') {
         const user = bindAccount(em, em.split('@')[0], hash(newPassword));
         return { ok: true, user: user, mode: idForEmail(em) ? 'bound-keepclip-id' : 'updated' };
       }
