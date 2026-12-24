@@ -14,6 +14,42 @@ module.exports = async function handler(req, res) {
     '27e4886e-e9cf-4e7d-8640-a08b81b5be86',
   ];
 
+  function inferPlatformAndUrl(vid, meta, files) {
+    const m = meta || {};
+    let platform = String(m.platform || m.source || '').toLowerCase();
+    let url = m.url || m.permalink || m.sourceUrl || m.link || '';
+    const id = String(vid || m.videoId || '');
+
+    if (!platform) {
+      if (/^\d{15,}$/.test(id)) platform = 'tiktok';
+      else if (/^[A-Za-z0-9_-]{8,14}$/.test(id) && !/^\d+$/.test(id)) platform = 'instagram';
+      else if (files && (files.img_0 || files['img_0.jpg'])) platform = 'instagram';
+      else if (files && (files.video || files['video.mp4'])) platform = 'tiktok';
+      else platform = 'web';
+    }
+
+    if (!url && id) {
+      if (platform === 'tiktok') url = 'https://www.tiktok.com/@/video/' + id;
+      else if (platform === 'instagram') {
+        const hasVideo = !!(files && (files.video || files['video.mp4']));
+        url = hasVideo
+          ? 'https://www.instagram.com/reel/' + id + '/'
+          : 'https://www.instagram.com/p/' + id + '/';
+      } else if (platform === 'youtube') url = 'https://www.youtube.com/watch?v=' + id;
+      else if (platform === 'threads') url = 'https://www.threads.net/@/post/' + id;
+    }
+
+    const title =
+      m.title || m.caption || m.desc || m.description ||
+      (platform === 'instagram' ? 'Instagram ' + id : null) ||
+      (platform === 'tiktok' ? 'TikTok ' + id : null) ||
+      id;
+
+    const author = m.author || m.authorName || m.username || '';
+
+    return { platform, url, title, author };
+  }
+
   if (action === 'ensure' || action === 'identity') {
     if (!userId) return res.status(400).json({ ok: false, error: 'userId required' });
     if (!token) {
@@ -45,7 +81,6 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ ok: true, ids: PRESERVED });
   }
 
-  /** Load library index from Blob for an ownerId (userId or cloudId_s1 / s2). */
   async function loadOwnerLibrary(ownerId) {
     if (!token || !ownerId) return { ownerId, items: [], count: 0 };
     const { list } = require('@vercel/blob');
@@ -61,12 +96,14 @@ module.exports = async function handler(req, res) {
         for (const [vid, item] of Object.entries(items)) {
           const meta = (item && item.meta) || {};
           const files = (item && item.files) || {};
+          const inferred = inferPlatformAndUrl(vid, meta, files);
           const thumb =
             files.cover ||
             files['cover.jpg'] ||
             files['cover.webp'] ||
             files['cover.png'] ||
             files.img_0 ||
+            files['img_0.jpg'] ||
             meta.thumb ||
             meta.coverUrl ||
             '';
@@ -76,16 +113,21 @@ module.exports = async function handler(req, res) {
             meta.playUrl ||
             meta.downloadUrl ||
             '';
+          const images = [];
+          for (let i = 0; i < 20; i++) {
+            const u = files['img_' + i] || files['img_' + i + '.jpg'] || files['img_' + i + '.webp'];
+            if (u) images.push(u);
+          }
           out.push({
             id: String(vid),
-            url: meta.url || meta.permalink || meta.sourceUrl || '',
-            platform: String(meta.platform || meta.source || 'web').toLowerCase(),
-            title: meta.title || meta.desc || meta.description || String(vid),
-            author: meta.author || meta.authorName || meta.username || '',
+            url: inferred.url,
+            platform: inferred.platform,
+            title: inferred.title,
+            author: inferred.author,
             thumb: thumb,
-            mediaType: meta.mediaType || (play ? 'video' : thumb ? 'image' : 'unknown'),
+            mediaType: meta.mediaType || (play ? 'video' : images.length ? 'carousel' : thumb ? 'image' : 'unknown'),
             playUrl: play,
-            images: Array.isArray(meta.images) ? meta.images : [],
+            images: images,
             yourCode: meta.yourCode || null,
             shareCode: meta.shareCode || null,
             savedAt: (item && item.updatedAt) || meta.savedAt || new Date().toISOString(),
@@ -100,7 +142,6 @@ module.exports = async function handler(req, res) {
     return { ownerId, items: out, count: out.length };
   }
 
-  /** Transfer: pull cloud libraries for a Keepclip user (both server cloud ids + userId). */
   if (action === 'transfer' || action === 'library') {
     if (!token) {
       return res.status(200).json({ ok: false, error: 'Blob token missing', items: [] });
@@ -121,7 +162,6 @@ module.exports = async function handler(req, res) {
     if (uid) owners.push(uid);
     if (user && user.cloudId_s1) owners.push(user.cloudId_s1);
     if (user && user.cloudId_s2) owners.push(user.cloudId_s2);
-    // also try known cloud ids from identity for creator account
     if (uid === '27e4886e-e9cf-4e7d-8640-a08b81b5be86') {
       owners.push('kc1_sesf3ej84w', 'kc2_wcp7j6ex5x');
     }
@@ -134,7 +174,7 @@ module.exports = async function handler(req, res) {
       const lib = await loadOwnerLibrary(oid);
       sources.push({ ownerId: oid, count: lib.count });
       for (const it of lib.items) {
-        const key = (it.url || '') + '|' + it.id;
+        const key = it.id || ((it.url || '') + '|' + it.thumb);
         if (seen.has(key)) continue;
         seen.add(key);
         merged.push(it);
