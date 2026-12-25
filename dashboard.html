@@ -156,7 +156,7 @@
       '<p>' + KCUI.platformBadge(data.platform) + '</p>' +
       '<h3>' + KCUI.esc(data.title || 'Clip') + '</h3>' +
       '<p class="fine">' + KCUI.esc(data.author || '') + '</p>' +
-      (data.thumb ? '<img class="preview-media" src="' + KCUI.esc(data.thumb) + '" alt=""/>' : '') +
+      (KCUI.mediaBlock ? KCUI.mediaBlock(data) : '') +
       '<p class="fine mono">' + KCUI.esc(data.url) + '</p>';
   }
 
@@ -169,8 +169,10 @@
       '<p>' + KCUI.platformBadge(item.platform) + '</p>' +
       '<h3>' + KCUI.esc(item.title || 'Clip') + '</h3>' +
       '<p class="fine">' + KCUI.esc(item.author || '') + '</p>' +
-      (item.thumb ? '<img class="preview-media" src="' + KCUI.esc(item.thumb) + '" alt=""/>' : '') +
+      (KCUI.mediaBlock ? KCUI.mediaBlock(item) : '') +
       '<p class="fine mono">' + KCUI.esc(item.url) + '</p>' +
+      (item.playUrl ? '<p class="fine"><a href="' + KCUI.esc(item.playUrl) + '" target="_blank" rel="noopener">Open video file</a></p>' : '') +
+      (item.thumb ? '<p class="fine"><a href="' + KCUI.esc(item.thumb) + '" target="_blank" rel="noopener">Open cover</a></p>' : '') +
       (item.yourCode ? '<p class="fine">YourCode: <span class="mono">' + KCUI.esc(item.yourCode) + '</span></p>' : '');
   }
 
@@ -223,6 +225,7 @@
       author: currentSaved.author,
       thumb: currentSaved.thumb,
       mediaType: currentSaved.mediaType,
+      playUrl: currentSaved.playUrl,
       userId: user && user.id,
     });
     if (!j.ok) {
@@ -258,8 +261,7 @@
     var r = await KC.importCloud(uid);
     if (msg) {
       if (!r.ok) msg.textContent = 'Refresh failed: ' + (r.error || '');
-      else msg.textContent = 'Synced ' + r.added + ' new · ' + r.total + ' total from cloud' +
-        (r.sources ? ' (' + r.sources.map(function(s){return s.ownerId+':'+s.count}).join(', ') + ')' : '');
+      else msg.textContent = 'Synced ' + r.added + ' new · ' + r.total + ' total from cloud';
     }
     if (r.ok) location.hash = 'saved';
   });
@@ -272,16 +274,11 @@
   window.addEventListener('hashchange', route);
   route();
 
-  // Automatic transfer from previous Blob cloud — no admin access required
   (async function autoCloud(){
     try {
       if (!KC.autoTransferAfterAuth) return;
       var r = await KC.autoTransferAfterAuth();
-      if (r && r.ok && ((r.added|0) > 0 || (r.enriched|0) > 0 || (r.total|0) > 0)) {
-        if ((location.hash || '').indexOf('saved') >= 0) {
-          try { route(); } catch (e) {}
-        }
-      }
+      if (r && r.ok) { try { route(); } catch (e) {} }
     } catch (e) { console.warn('auto cloud', e); }
   })();
 })();
