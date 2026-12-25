@@ -17,10 +17,13 @@
   }
 
   function setActiveTabs() {
-    const h = hashRoute().split('_')[0];
+    const raw = hashRoute();
+    const base = raw.split('?')[0];
+    let tab = base;
+    if (base.indexOf('link_view') === 0) tab = 'link';
+    if (base.indexOf('saved_view') === 0) tab = 'saved';
     $all('[data-tab]').forEach((a) => {
-      const t = a.getAttribute('data-tab');
-      a.classList.toggle('on', t === h || t === hashRoute());
+      a.classList.toggle('on', a.getAttribute('data-tab') === tab);
     });
   }
 
@@ -72,7 +75,6 @@
     return '<span class="badge ' + (map[p] || '') + '">' + esc(p || 'web') + '</span>';
   }
 
-  /** Prefer real media from Blob (cover.webp / video.mp4). */
   function mediaBlock(it) {
     const play = it.playUrl || '';
     const thumb = it.thumb || '';
@@ -99,31 +101,42 @@
 
   function renderSavedList(el, items) {
     if (!items.length) {
-      el.innerHTML = '<p class="muted">No saves yet. Paste a link in #link.</p>';
+      el.innerHTML = '<p class="muted empty-state">No saves yet. Paste a link in <a href="#link">#link</a>.</p>';
       return;
     }
     el.innerHTML =
-      '<ul class="list">' +
+      '<ul class="list saved-list">' +
       items
         .map((it) => {
+          const plat = it.platform || 'web';
           const thumb = it.thumb
             ? '<img src="' + esc(it.thumb) + '" alt="" loading="lazy"/>'
             : it.playUrl
               ? '<div class="thumb has-video">▶</div>'
               : '<div class="thumb"></div>';
-          const viewHash = '#saved_view_' + (it.platform || 'web') + '?id=' + encodeURIComponent(it.id);
+          // exact route: #saved_view_tiktok?id=
+          const viewHash =
+            '#saved_view_' + plat + '?id=' + encodeURIComponent(it.id);
           return (
-            '<li>' +
+            '<li class="saved-card">' +
+            '<a class="saved-thumb" href="' +
+            viewHash +
+            '">' +
             thumb +
-            '<div><div><strong>' +
-            esc(it.title || it.platform || 'Clip') +
-            '</strong></div><div class="fine">' +
-            platformBadge(it.platform) +
-            ' · ' +
-            esc(it.author || '') +
+            '</a>' +
+            '<div class="saved-body">' +
+            '<div class="saved-title"><strong>' +
+            esc(it.title || plat || 'Clip') +
+            '</strong></div>' +
+            '<div class="fine">' +
+            platformBadge(plat) +
             (it.playUrl ? ' · video' : '') +
-            '</div></div>' +
-            '<div class="actions row"><a class="btn" href="' +
+            '</div>' +
+            '<div class="fine">' +
+            esc(it.author || '') +
+            '</div>' +
+            '</div>' +
+            '<div class="actions row"><a class="btn btn-sm" href="' +
             viewHash +
             '">Open</a></div></li>'
           );
