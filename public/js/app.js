@@ -1,4 +1,4 @@
-/** Shared UI helpers — Keepclip V1 A1.0.0 */
+/** Shared UI helpers — Keepclip V1.0.0 */
 (function (global) {
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $all(sel, root) { return [...(root || document).querySelectorAll(sel)]; }
@@ -72,6 +72,31 @@
     return '<span class="badge ' + (map[p] || '') + '">' + esc(p || 'web') + '</span>';
   }
 
+  /** Prefer real media from Blob (cover.webp / video.mp4). */
+  function mediaBlock(it) {
+    const play = it.playUrl || '';
+    const thumb = it.thumb || '';
+    const images = Array.isArray(it.images) ? it.images : [];
+    if (play) {
+      return (
+        '<video class="preview-media" controls playsinline preload="metadata"' +
+        (thumb ? ' poster="' + esc(thumb) + '"' : '') +
+        ' src="' + esc(play) + '"></video>'
+      );
+    }
+    if (images.length) {
+      return images
+        .map(function (u) {
+          return '<img class="preview-media" src="' + esc(u) + '" alt="" loading="lazy"/>';
+        })
+        .join('');
+    }
+    if (thumb) {
+      return '<img class="preview-media" src="' + esc(thumb) + '" alt="" loading="lazy"/>';
+    }
+    return '<div class="thumb empty-media">No media file</div>';
+  }
+
   function renderSavedList(el, items) {
     if (!items.length) {
       el.innerHTML = '<p class="muted">No saves yet. Paste a link in #link.</p>';
@@ -83,7 +108,9 @@
         .map((it) => {
           const thumb = it.thumb
             ? '<img src="' + esc(it.thumb) + '" alt="" loading="lazy"/>'
-            : '<div class="thumb"></div>';
+            : it.playUrl
+              ? '<div class="thumb has-video">▶</div>'
+              : '<div class="thumb"></div>';
           const viewHash = '#saved_view_' + (it.platform || 'web') + '?id=' + encodeURIComponent(it.id);
           return (
             '<li>' +
@@ -94,6 +121,7 @@
             platformBadge(it.platform) +
             ' · ' +
             esc(it.author || '') +
+            (it.playUrl ? ' · video' : '') +
             '</div></div>' +
             '<div class="actions row"><a class="btn" href="' +
             viewHash +
@@ -106,6 +134,6 @@
 
   global.KCUI = {
     $, $all, detectPlatform, hashRoute, setActiveTabs, guardAuth,
-    fetchMedia, createShare, dualShare, esc, platformBadge, renderSavedList,
+    fetchMedia, createShare, dualShare, esc, platformBadge, renderSavedList, mediaBlock,
   };
 })(window);

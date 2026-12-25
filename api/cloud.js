@@ -14,11 +14,18 @@ module.exports = async function handler(req, res) {
     '27e4886e-e9cf-4e7d-8640-a08b81b5be86',
   ];
 
-  /** Fixed email → Keepclip ID map (from previous repo / password manager accounts). */
   const EMAIL_TO_ID = {
     'leccgamesandapps@gmail.com': '27e4886e-e9cf-4e7d-8640-a08b81b5be86',
     'myhackercocobean@gmail.com': '1daf4af3-b4e8-45c3-8349-4b1b342908e0',
   };
+
+  function pickFile(files, names) {
+    if (!files) return '';
+    for (const n of names) {
+      if (files[n]) return files[n];
+    }
+    return '';
+  }
 
   function inferPlatformAndUrl(vid, meta, files) {
     const m = meta || {};
@@ -74,7 +81,6 @@ module.exports = async function handler(req, res) {
         data.displayName = body.displayName;
         changed = true;
       }
-      // known map fill
       for (const [em, id] of Object.entries(EMAIL_TO_ID)) {
         if (id === userId && !data.email) {
           data.email = em;
@@ -116,14 +122,8 @@ module.exports = async function handler(req, res) {
       ok: true,
       ids: PRESERVED,
       accounts: [
-        {
-          userId: '27e4886e-e9cf-4e7d-8640-a08b81b5be86',
-          email: 'leccgamesandapps@gmail.com',
-        },
-        {
-          userId: '1daf4af3-b4e8-45c3-8349-4b1b342908e0',
-          email: 'myhackercocobean@gmail.com',
-        },
+        { userId: '27e4886e-e9cf-4e7d-8640-a08b81b5be86', email: 'leccgamesandapps@gmail.com' },
+        { userId: '1daf4af3-b4e8-45c3-8349-4b1b342908e0', email: 'myhackercocobean@gmail.com' },
       ],
     });
   }
@@ -144,27 +144,23 @@ module.exports = async function handler(req, res) {
           const meta = (item && item.meta) || {};
           const files = (item && item.files) || {};
           const inferred = inferPlatformAndUrl(vid, meta, files);
-          const thumb =
-            files.cover ||
-            files['cover.jpg'] ||
-            files['cover.webp'] ||
-            files['cover.png'] ||
-            files.img_0 ||
-            files['img_0.jpg'] ||
-            meta.thumb ||
-            meta.coverUrl ||
-            '';
-          const play =
-            files.video ||
-            files['video.mp4'] ||
-            meta.playUrl ||
-            meta.downloadUrl ||
-            '';
+
+          // Prefer explicit extension keys (cover.webp / video.mp4) then short keys
+          const thumb = pickFile(files, [
+            'cover.webp', 'cover.jpg', 'cover.png', 'cover',
+            'img_0.webp', 'img_0.jpg', 'img_0', 'thumb',
+          ]) || meta.thumb || meta.coverUrl || '';
+
+          const play = pickFile(files, [
+            'video.mp4', 'video.webm', 'video',
+          ]) || meta.playUrl || meta.downloadUrl || '';
+
           const images = [];
           for (let i = 0; i < 20; i++) {
-            const u = files['img_' + i] || files['img_' + i + '.jpg'] || files['img_' + i + '.webp'];
+            const u = pickFile(files, ['img_' + i + '.webp', 'img_' + i + '.jpg', 'img_' + i + '.png', 'img_' + i]);
             if (u) images.push(u);
           }
+
           out.push({
             id: String(vid),
             url: inferred.url,
@@ -180,6 +176,7 @@ module.exports = async function handler(req, res) {
             savedAt: (item && item.updatedAt) || meta.savedAt || new Date().toISOString(),
             ownerId: ownerId,
             fromBlob: true,
+            files: files,
           });
         }
       }
@@ -207,7 +204,7 @@ module.exports = async function handler(req, res) {
         }
       } catch (e) {}
     }
-    if (user && !user.email && EMAIL_TO_ID) {
+    if (user && !user.email) {
       for (const [em, id] of Object.entries(EMAIL_TO_ID)) {
         if (id === uid) user.email = em;
       }
@@ -236,7 +233,6 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    // sort newest first by savedAt
     merged.sort(function (a, b) {
       return String(b.savedAt || '').localeCompare(String(a.savedAt || ''));
     });
