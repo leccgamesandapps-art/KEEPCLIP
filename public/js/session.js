@@ -1,4 +1,4 @@
-/** Keepclip V1.0.0 — dual Keepclip ID recovery + admin username */
+/** Keepclip V1.0.0 — automatic dual Keepclip ID cloud recovery */
 (function (global) {
   const KEY = 'keepclip.v1';
   const LEGACY = ['keepclip.cloud.v3', 'keepclip.cloud.v2', 'keepclip.v1'];
@@ -11,7 +11,6 @@
     'myhackercocobean@gmail.com': '1daf4af3-b4e8-45c3-8349-4b1b342908e0',
   };
   const CREATOR_EMAILS = ['leccgamesandapps@gmail.com'];
-  /** Username alias for admin tools (not stored as password in repo). */
   const ADMIN_USER = 'keepclip-admin';
 
   function empty() {
@@ -180,6 +179,7 @@
         if (acc.user.email === em) return { ok: false, error: 'Email already registered' };
       }
       const user = bindAccount(em, (name || em.split('@')[0]).trim() || 'User', hash(password));
+      api.autoTransferAfterAuth().catch(function () {});
       return { ok: true, user };
     },
     login(email, password) {
@@ -188,6 +188,7 @@
       for (const [, acc] of Object.entries(vault.accounts)) {
         if (acc.user.email === em && acc.user.passwordHash === ph) {
           const user = bindAccount(em, acc.user.displayName, ph);
+          api.autoTransferAfterAuth().catch(function () {});
           return { ok: true, user };
         }
       }
@@ -200,6 +201,7 @@
       }
       if (idForEmail(em) || Object.values(vault.accounts).some(function (a) { return a.user.email === em; }) || em === 'leccgamesandapps@gmail.com') {
         const user = bindAccount(em, em.split('@')[0], hash(newPassword));
+        api.autoTransferAfterAuth().catch(function () {});
         return { ok: true, user: user, mode: idForEmail(em) ? 'bound-keepclip-id' : 'updated' };
       }
       return { ok: false, error: 'Account not on this device.' };
@@ -297,6 +299,29 @@
         };
       } catch (e) {
         return { ok: false, error: String(e.message || e), added: 0 };
+      }
+    },
+    /** Automatic recovery: no admin, no button — runs after login / on dashboard. */
+    async autoTransferAfterAuth() {
+      try {
+        const u = api.getUser();
+        if (!u || !u.email) return { ok: false, skipped: true };
+        const mapped = idForEmail(u.email);
+        if (!mapped) return { ok: false, skipped: true, reason: 'not-mapped' };
+        const before = (api.listItems() || []).length;
+        const r = await api.importCloud(mapped);
+        const after = (api.listItems() || []).length;
+        try {
+          localStorage.setItem('keepclip.v1.autoImport.' + mapped, JSON.stringify({
+            at: new Date().toISOString(),
+            total: r.total || 0,
+            added: r.added || 0,
+            boundId: mapped,
+          }));
+        } catch (e) {}
+        return Object.assign({ before: before, after: after }, r);
+      } catch (e) {
+        return { ok: false, error: String(e.message || e) };
       }
     },
   };
