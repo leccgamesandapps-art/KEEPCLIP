@@ -78,7 +78,7 @@
     <p class="fine">Signed in as <strong id="setName">...</strong></p>
     <p class="fine" id="setEmail"></p>
     <div class="row" style="margin-top:16px">
-      <button class="btn btn-primary" id="btnImportCloud" type="button">Import cloud (Blob)</button>
+      <button class="btn btn-primary" id="btnImportCloud" type="button">Refresh cloud library</button>
       <a class="btn" href="/admin.html#change">Admin · Change password</a>
       <button class="btn" id="btnLogout" type="button">Log out</button>
       <a class="btn btn-ghost" href="/docs.html">Docs</a>
@@ -253,12 +253,12 @@
   var btnImp = document.getElementById('btnImportCloud');
   if (btnImp) btnImp.addEventListener('click', async ()=>{
     var msg = document.getElementById('importMsg');
-    if (msg) msg.textContent = 'Importing from Blob…';
+    if (msg) msg.textContent = 'Refreshing from Blob…';
     var uid = (KC.getUser() && KC.getUser().id) || (KC.PRESERVED_IDS && KC.PRESERVED_IDS[1]);
     var r = await KC.importCloud(uid);
     if (msg) {
-      if (!r.ok) msg.textContent = 'Import failed: ' + (r.error || '');
-      else msg.textContent = 'Imported ' + r.added + ' new · ' + r.total + ' total from cloud' +
+      if (!r.ok) msg.textContent = 'Refresh failed: ' + (r.error || '');
+      else msg.textContent = 'Synced ' + r.added + ' new · ' + r.total + ' total from cloud' +
         (r.sources ? ' (' + r.sources.map(function(s){return s.ownerId+':'+s.count}).join(', ') + ')' : '');
     }
     if (r.ok) location.hash = 'saved';
@@ -271,6 +271,19 @@
 
   window.addEventListener('hashchange', route);
   route();
+
+  // Automatic transfer from previous Blob cloud — no admin access required
+  (async function autoCloud(){
+    try {
+      if (!KC.autoTransferAfterAuth) return;
+      var r = await KC.autoTransferAfterAuth();
+      if (r && r.ok && ((r.added|0) > 0 || (r.enriched|0) > 0 || (r.total|0) > 0)) {
+        if ((location.hash || '').indexOf('saved') >= 0) {
+          try { route(); } catch (e) {}
+        }
+      }
+    } catch (e) { console.warn('auto cloud', e); }
+  })();
 })();
 </script>
 </body>
