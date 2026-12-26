@@ -13,7 +13,8 @@
   <header class="top">
     <a class="brand" href="/"><span class="mark">K</span><span class="brand-text">Keepclip</span></a>
     <nav class="nav">
-      <a href="/docs.html">Docs</a>
+      <a href="/games.html#main">Games</a>
+      <a href="/dashboard.html#home">Dashboard</a>
       <a href="/">Home</a>
     </nav>
   </header>
@@ -26,7 +27,7 @@
         <a href="#signin" data-mode="signin">Log in</a>
       </div>
       <h1 id="title" style="font-family:var(--display);font-size:1.85rem;margin:10px 0 6px">Create account</h1>
-      <p class="muted" id="sub">One Keepclip ID for your cloud library.</p>
+      <p class="muted" id="sub">One Keepclip ID for dashboard and games.</p>
       <form id="form" style="margin-top:18px">
         <label id="nameField">Name<input name="name" autocomplete="name" placeholder="Your name"/></label>
         <label>Email<input name="email" type="email" required autocomplete="email" placeholder="you@email.com"/></label>
@@ -34,50 +35,74 @@
         <p class="err hidden" id="err"></p>
         <button class="btn btn-primary btn-lg" type="submit" style="width:100%;margin-top:6px" id="submitBtn">Continue</button>
       </form>
-      <p class="fine" style="margin-top:18px;text-align:center">Admin? Use <a class="link" href="/admin.html#lock">admin.html#lock</a></p>
+      <p class="fine" style="margin-top:18px;text-align:center">Admin? <a class="link" href="/admin.html#lock">admin.html#lock</a></p>
     </div>
   </div>
-  <p class="footer">Keepclip V1.0.0 · User login only</p>
+  <p class="footer">Keepclip V1.0.0 · User login</p>
 </div>
 <script>
-(function(){
-  if (KC.getUser()) { location.replace('/dashboard.html#home'); return; }
+(function () {
+  function nextUrl() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var n = q.get('next');
+      if (n && n.charAt(0) === '/') return n;
+      // also allow next in hash query: #signin?next=...
+      var h = location.hash || '';
+      var qi = h.indexOf('?');
+      if (qi >= 0) {
+        var hq = new URLSearchParams(h.slice(qi + 1));
+        n = hq.get('next');
+        if (n && n.charAt(0) === '/') return n;
+      }
+    } catch (e) {}
+    return '/dashboard.html#home';
+  }
+
+  if (KC.getUser()) {
+    location.replace(nextUrl());
+    return;
+  }
+
   var form = document.getElementById('form');
   var err = document.getElementById('err');
   var nameField = document.getElementById('nameField');
 
-  function mode(){
+  function mode() {
     var h = location.hash || '#signup';
     return h.indexOf('signin') >= 0 ? 'signin' : 'signup';
   }
-  function paint(){
+  function paint() {
     var m = mode();
     document.getElementById('title').textContent = m === 'signin' ? 'Welcome back' : 'Create account';
     document.getElementById('sub').textContent =
-      m === 'signin' ? 'Log in with your Keepclip ID email.' : 'One account for TikTok, Instagram, Threads & YouTube.';
+      m === 'signin'
+        ? 'Log in to open Games or Dashboard.'
+        : 'One Keepclip ID for clips and board games.';
     nameField.classList.toggle('hidden', m !== 'signup');
     document.getElementById('submitBtn').textContent = m === 'signin' ? 'Log in' : 'Create account';
-    document.querySelectorAll('#modeTabs a').forEach(function(a){
+    document.querySelectorAll('#modeTabs a').forEach(function (a) {
       a.classList.toggle('on', a.getAttribute('data-mode') === m);
     });
   }
   window.addEventListener('hashchange', paint);
   paint();
 
-  form.addEventListener('submit', function(e){
+  form.addEventListener('submit', function (e) {
     e.preventDefault();
     err.classList.add('hidden');
     var fd = new FormData(form);
     var m = mode();
-    var r = m === 'signin'
-      ? KC.login(fd.get('email'), fd.get('password'))
-      : KC.register(fd.get('name'), fd.get('email'), fd.get('password'));
+    var r =
+      m === 'signin'
+        ? KC.login(fd.get('email'), fd.get('password'))
+        : KC.register(fd.get('name'), fd.get('email'), fd.get('password'));
     if (!r.ok) {
       err.textContent = r.error || 'Failed';
       err.classList.remove('hidden');
       return;
     }
-    location.replace('/dashboard.html#home');
+    location.replace(nextUrl());
   });
 })();
 </script>

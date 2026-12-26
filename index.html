@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>Keepclip — save the clips you’d hate to lose</title>
-<meta name="description" content="Keepclip V1.0.0 — one cloud for TikTok, Instagram, Threads & YouTube. Auto platform, YourCode share."/>
+<meta name="description" content="Keepclip V1.0.0 — clips cloud + board games vs bot."/>
 <meta name="theme-color" content="#e56b1f"/>
 <link rel="stylesheet" href="/public/css/app.css"/>
 <script src="/public/js/session.js"></script>
@@ -14,51 +14,56 @@
   <header class="top">
     <a class="brand" href="/"><span class="mark">K</span><span class="brand-text">Keepclip</span></a>
     <nav class="nav">
+      <a href="/games.html#main">Games</a>
+      <a href="/dashboard.html#home">Dashboard</a>
       <a href="/docs.html">Docs</a>
-      <a href="/discord.html">Discord</a>
       <a class="btn btn-dark" href="/start.html#signin">Log in</a>
       <a class="btn btn-primary" href="/start.html#signup">Sign up</a>
     </nav>
   </header>
 
   <section class="hero">
-    <p class="kicker">Private archive · V1.0.0 · One cloud</p>
+    <p class="kicker">Private archive · Games · V1.0.0</p>
     <h1>Keep the clips<br/><span class="accent">you’d hate to lose.</span></h1>
-    <p class="lead">Save public posts from TikTok, Instagram, Threads, and YouTube into one calm cloud — caption, creator, and media intact. Share with a single YourCode.</p>
+    <p class="lead">Save public posts from TikTok, Instagram, Threads, and YouTube — plus board games vs bot. One Keepclip ID.</p>
     <div class="row" style="margin-top:24px">
-      <a class="btn btn-primary btn-lg" href="/start.html#signup">Open Keepclip →</a>
-      <a class="btn btn-lg" href="/docs.html">How it works</a>
+      <a class="btn btn-primary btn-lg" id="btnGames" href="/games.html#main">Games</a>
+      <a class="btn btn-lg" id="btnDash" href="/dashboard.html#home">Dashboard</a>
+      <a class="btn btn-ghost btn-lg" href="/docs.html">How it works</a>
     </div>
   </section>
 
   <div class="feature-row">
     <div class="card">
       <div class="card-icon">1</div>
-      <h3>Auto platform</h3>
-      <p class="muted fine">Paste any supported public link. TikTok, Instagram, Threads, or YouTube — detected for you. No picker.</p>
+      <h3>Clips cloud</h3>
+      <p class="muted fine">Auto platform · one library · YourCode share across Vercel, DuckDNS, Netlify.</p>
     </div>
     <div class="card">
       <div class="card-icon">2</div>
-      <h3>One library</h3>
-      <p class="muted fine">ALL · TIKTOK · INSTAGRAM · THREADS · YOUTUBE filters. Covers and video when Blob has them.</p>
+      <h3>Board games</h3>
+      <p class="muted fine">Tic Tac Toe, Connect Four, Memory, RPS — play vs bot. Friends mode locked (coming soon).</p>
     </div>
     <div class="card">
       <div class="card-icon">3</div>
-      <h3>YourCode share</h3>
-      <p class="muted fine">One code, three mirrors — Vercel, DuckDNS, Netlify — so a share still opens.</p>
+      <h3>One Keepclip ID</h3>
+      <p class="muted fine">Games and Dashboard both need login. Same account, separate Admin ID.</p>
     </div>
   </div>
 
-  <p class="footer">Keepclip V1.0.0 · Keepclip ID for users · Admin ID separate</p>
+  <p class="footer">Keepclip V1.0.0</p>
 </div>
 <script>
-(function(){
-  try {
-    if (window.KC && KC.getUser()) {
-      var a = document.querySelector('a.btn-primary');
-      if (a) { a.href = '/dashboard.html#home'; a.textContent = 'Go to dashboard →'; }
-    }
-  } catch (e) {}
+(function () {
+  // Links always go to target pages; those pages redirect to start if logged out.
+  // If already logged in, stay direct.
+  function go(path, hash) {
+    return path + (hash || '');
+  }
+  var g = document.getElementById('btnGames');
+  var d = document.getElementById('btnDash');
+  if (g) g.href = go('/games.html', '#main');
+  if (d) d.href = go('/dashboard.html', '#home');
 })();
 </script>
 </body>
