@@ -1,4 +1,4 @@
-/** Keepclip V1.0.0 — automatic dual Keepclip ID cloud recovery */
+/** Keepclip V1.0.0 — user Keepclip ID + separate Admin ID */
 (function (global) {
   const KEY = 'keepclip.v1';
   const LEGACY = ['keepclip.cloud.v3', 'keepclip.cloud.v2', 'keepclip.v1'];
@@ -11,7 +11,8 @@
     'myhackercocobean@gmail.com': '1daf4af3-b4e8-45c3-8349-4b1b342908e0',
   };
   const CREATOR_EMAILS = ['leccgamesandapps@gmail.com'];
-  const ADMIN_USER = 'keepclip-admin';
+  const ADMIN_KEY = 'keepclip.admin.v1';
+  const ADMIN_USERNAME = 'keepclip-admin';
 
   function empty() {
     return { version: 1, sessionUserId: null, accounts: {} };
@@ -48,9 +49,7 @@
   }
 
   function normalizeLoginId(emailOrUser) {
-    const s = String(emailOrUser || '').trim().toLowerCase();
-    if (s === ADMIN_USER) return 'leccgamesandapps@gmail.com';
-    return s;
+    return String(emailOrUser || '').trim().toLowerCase();
   }
 
   function idForEmail(email) {
@@ -127,6 +126,20 @@
 
   let vault = load();
 
+  function loadAdmin() {
+    try {
+      const raw = localStorage.getItem(ADMIN_KEY);
+      if (!raw) return { session: false, username: ADMIN_USERNAME, passwordHash: null };
+      return JSON.parse(raw);
+    } catch (e) {
+      return { session: false, username: ADMIN_USERNAME, passwordHash: null };
+    }
+  }
+  function saveAdmin(st) {
+    localStorage.setItem(ADMIN_KEY, JSON.stringify(st));
+  }
+  let adminState = loadAdmin();
+
   function bindAccount(email, displayName, passwordHash) {
     const em = normalizeLoginId(email);
     const id = idForEmail(em) || ('u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
@@ -156,7 +169,7 @@
     PRESERVED_IDS,
     EMAIL_TO_ID,
     CREATOR_EMAILS,
-    ADMIN_USER,
+    ADMIN_USER: ADMIN_USERNAME,
     version: '1.0.0',
     getUser() {
       if (!vault.sessionUserId) return null;
@@ -169,6 +182,36 @@
     isCreator() {
       const u = api.getUser();
       return !!(u && (u.role === 'creator' || isCreatorEmail(u.email)));
+    },
+    getAdmin() {
+      if (!adminState.session) return null;
+      return {
+        username: adminState.username || ADMIN_USERNAME,
+        displayName: 'Keepclip Admin',
+        role: 'admin',
+      };
+    },
+    adminLogin(user, password) {
+      const u = String(user || '').trim().toLowerCase();
+      const pw = String(password || '');
+      if (u !== ADMIN_USERNAME) return { ok: false, error: 'Wrong Keepclip Admin ID' };
+      if (!pw || pw.length < 6) return { ok: false, error: 'Password required (6+)' };
+      const ph = hash(pw);
+      if (!adminState.passwordHash) {
+        adminState.passwordHash = ph;
+        adminState.session = true;
+        adminState.username = ADMIN_USERNAME;
+        saveAdmin(adminState);
+        return { ok: true, seeded: true, admin: api.getAdmin() };
+      }
+      if (adminState.passwordHash !== ph) return { ok: false, error: 'Wrong admin password' };
+      adminState.session = true;
+      saveAdmin(adminState);
+      return { ok: true, admin: api.getAdmin() };
+    },
+    adminLogout() {
+      adminState.session = false;
+      saveAdmin(adminState);
     },
     register(name, email, password) {
       const em = normalizeLoginId(email);
@@ -199,10 +242,16 @@
       if (!em || !newPassword || String(newPassword).length < 6) {
         return { ok: false, error: 'Email and new password (6+) required' };
       }
-      if (idForEmail(em) || Object.values(vault.accounts).some(function (a) { return a.user.email === em; }) || em === 'leccgamesandapps@gmail.com') {
+      if (idForEmail(em) || Object.values(vault.accounts).some(function (a) { return a.user.email === em; })) {
         const user = bindAccount(em, em.split('@')[0], hash(newPassword));
         api.autoTransferAfterAuth().catch(function () {});
         return { ok: true, user: user, mode: idForEmail(em) ? 'bound-keepclip-id' : 'updated' };
+      }
+      // first-time seed for known email on this device
+      if (idForEmail(em)) {
+        const user = bindAccount(em, em.split('@')[0], hash(newPassword));
+        api.autoTransferAfterAuth().catch(function () {});
+        return { ok: true, user: user, mode: 'bound-keepclip-id' };
       }
       return { ok: false, error: 'Account not on this device.' };
     },
@@ -230,7 +279,7 @@
           || /^\d{10,}$/.test(String(existing.title));
         let changed = false;
         if (entry.thumb && (!existing.thumb || entry.fromBlob)) { existing.thumb = entry.thumb; changed = true; }
-        if (entry.playUrl && !existing.playUrl) { existing.playUrl = entry.playUrl; changed = true; }
+        if (entry.playUrl && (!existing.playUrl || entry.fromBlob)) { existing.playUrl = entry.playUrl; changed = true; }
         if (entry.url && !existing.url) { existing.url = entry.url; changed = true; }
         if (entry.platform && (existing.platform === 'web' || !existing.platform || entry.fromBlob)) {
           existing.platform = entry.platform; changed = true;
@@ -301,7 +350,6 @@
         return { ok: false, error: String(e.message || e), added: 0 };
       }
     },
-    /** Automatic recovery: no admin, no button — runs after login / on dashboard. */
     async autoTransferAfterAuth() {
       try {
         const u = api.getUser();
