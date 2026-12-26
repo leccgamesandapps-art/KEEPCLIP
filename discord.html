@@ -1,42 +1,63 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Discord bot — Keepclip</title>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Discord — Keepclip</title>
 <link rel="stylesheet" href="/public/css/app.css"/>
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
+  <header class="top">
     <a class="brand" href="/"><span class="mark">K</span> Keepclip</a>
     <nav class="nav">
-      <a href="/dashboard.html">Dashboard</a>
+      <a href="/dashboard.html#discord">Dashboard · Discord</a>
       <a href="/docs.html">Docs</a>
     </nav>
-  </div>
-  <section class="hero" style="padding-top:12px">
+  </header>
+
+  <section class="hero" style="padding-top:8px">
     <p class="kicker">Integrations</p>
-    <h1 style="font-size:clamp(1.6rem,4vw,2.2rem)">Discord bot</h1>
-    <p class="lead">Combined share — one <span class="mono">/keepclip share</span> for all platforms (no separate yt_share).</p>
+    <h1>Discord bots</h1>
+    <p class="lead">Two apps · one guild · Bot1 media share · Bot2 Stacker admin.</p>
   </section>
-  <div class="card">
-    <h2>Commands</h2>
-    <ul class="muted" style="line-height:1.8">
+
+  <div class="card glass">
+    <h2>Bot1 · Keepclip</h2>
+    <p class="muted fine">Media & link share via slash commands.</p>
+    <ul class="muted" style="line-height:1.85">
       <li><span class="mono">/keepclip connect</span></li>
       <li><span class="mono">/keepclip verify</span></li>
       <li><span class="mono">/keepclip disconnect</span></li>
-      <li><span class="mono">/keepclip share yourcode:&lt;code&gt;</span> — all platforms</li>
+      <li><span class="mono">/keepclip share yourcode:&lt;code&gt;</span></li>
       <li><span class="mono">/keepclip help</span></li>
     </ul>
+    <p class="fine mono">Interactions URL · https://keepclip.vercel.app/api/bot1</p>
   </div>
-  <div class="card" style="margin-top:14px">
-    <h2>Setup</h2>
-    <ol class="muted fine" style="line-height:1.8">
-      <li>Set Interactions Endpoint URL to <span class="mono">/api/interactions</span> on this deployment.</li>
-      <li>Register commands via <span class="mono">POST /api/discord</span> with your bot bearer token.</li>
+
+  <div class="card glass">
+    <h2>Bot2 · Keepclip(Stacker)</h2>
+    <p class="muted fine">Administration + role preferences.</p>
+    <ul class="muted" style="line-height:1.85">
+      <li><span class="mono">/stacker help</span></li>
+      <li><span class="mono">/stacker status</span></li>
+      <li><span class="mono">/stacker roles</span></li>
+      <li><span class="mono">/fanselect type:xscc</span></li>
+    </ul>
+    <p class="fine mono">Interactions URL · https://keepclip.vercel.app/api/bot2</p>
+  </div>
+
+  <div class="card glass">
+    <h2>Discord Developer Portal</h2>
+    <ol class="muted fine" style="line-height:1.85">
+      <li>Open each application → <strong>Interactions Endpoint URL</strong>.</li>
+      <li>Paste Bot1 or Bot2 URL above → Save (Discord sends a PING; must return type 1).</li>
+      <li>Invite both bots to your server with <span class="mono">applications.commands</span>.</li>
+      <li>Optional: re-register guild commands via <span class="mono">POST /api/discord?action=register</span>.</li>
     </ol>
   </div>
-  <p class="footer">Keepclip V1.0.0 · Combined share</p>
+
+  <p class="footer">Keepclip V1.0.0 · Dual bots</p>
 </div>
 </body>
 </html>

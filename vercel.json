@@ -9,11 +9,14 @@
   "rewrites": [
     { "source": "/api/bot", "destination": "/api/interactions" },
     { "source": "/api/keepclip", "destination": "/api/interactions" },
+    { "source": "/api/keepclip-bot1", "destination": "/api/bot1" },
+    { "source": "/api/keepclip-bot2", "destination": "/api/bot2" },
     { "source": "/share/:code", "destination": "/share.html?code=:code" },
     { "source": "/dashboard", "destination": "/dashboard.html" },
     { "source": "/start", "destination": "/start.html" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/docs", "destination": "/docs.html" },
-    { "source": "/discord", "destination": "/discord.html" }
+    { "source": "/discord", "destination": "/discord.html" },
+    { "source": "/games", "destination": "/games.html" }
   ]
 }
