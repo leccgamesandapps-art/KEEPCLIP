@@ -1,98 +1,143 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>Admin — Keepclip</title>
 <link rel="stylesheet" href="/public/css/app.css"/>
 <script src="/public/js/session.js"></script>
 <script src="/public/js/app.js"></script>
 </head>
-<body>
-<div class="wrap">
-  <div class="top">
-    <a class="brand" href="/dashboard.html#home"><span class="mark">K</span> Keepclip</a>
-    <nav class="nav">
-      <a href="#home" data-tab="home">Admin</a>
-      <a href="#change" data-tab="change">Change password</a>
-      <a href="/dashboard.html#settings">Dashboard</a>
+<body class="dash-body">
+<div class="wrap dash">
+  <header class="top glass">
+    <a class="brand" href="#dashboard"><span class="mark">K</span><span class="brand-text">Keepclip Admin</span></a>
+    <nav class="nav" id="adminNav">
+      <a href="#lock" data-tab="lock">Lock</a>
+      <a href="#dashboard" data-tab="dashboard">Dashboard</a>
     </nav>
-  </div>
-  <p class="badge">Admin · Creator</p>
+  </header>
+  <p class="badge version-pill">Keepclip Admin ID · Separate from user</p>
 
-  <section id="panel-home" class="card" style="margin-top:14px">
-    <p class="kicker">Control</p>
-    <h2 style="font-family:var(--display);font-size:1.5rem">Admin</h2>
-    <p class="muted">Creator tools for Keepclip. Password changes apply on this device.</p>
-    <p class="fine">Signed in as <strong id="adminName">…</strong></p>
-    <p class="fine" id="adminEmail"></p>
-    <p class="role-creator" id="roleLine"></p>
-    <div class="row" style="margin-top:16px">
-      <a class="btn btn-primary" href="#change">Change password</a>
-      <a class="btn" href="/dashboard.html#settings">Settings</a>
-      <a class="btn btn-ghost" href="/dashboard.html#saved">Saved</a>
-    </div>
-  </section>
-
-  <section id="panel-change" class="card hidden" style="margin-top:14px">
-    <p class="kicker">Security</p>
-    <h2 style="font-family:var(--display);font-size:1.5rem">Change password</h2>
-    <p class="muted fine">Updates the password on this device for your account (or seeds creator if email matches).</p>
-    <form id="changeForm" style="margin-top:14px;max-width:420px">
-      <label>Email<input name="email" type="email" required autocomplete="email" id="changeEmail"/></label>
-      <label>New password<input name="password" type="password" required minlength="6" autocomplete="new-password"/></label>
-      <label>Confirm<input name="confirm" type="password" required minlength="6" autocomplete="new-password"/></label>
-      <p class="err hidden" id="changeErr"></p>
-      <p class="ok hidden" id="changeOk"></p>
-      <div class="row">
-        <button class="btn btn-primary" type="submit">Save new password</button>
-        <a class="btn btn-ghost" href="#home">Back</a>
-      </div>
+  <!-- #lock — admin login only -->
+  <section id="panel-lock" class="panel card glass hidden">
+    <p class="eyebrow">Administration</p>
+    <h1>Admin lock</h1>
+    <p class="muted">Sign in with <strong>Keepclip Admin ID</strong> (not user Keepclip ID).</p>
+    <form id="lockForm" class="link-form" style="margin-top:16px;max-width:420px">
+      <label class="fine">Admin username
+        <input name="user" class="input-lg" placeholder="keepclip-admin" autocomplete="username" required/>
+      </label>
+      <label class="fine">Admin password
+        <input name="password" type="password" class="input-lg" placeholder="••••••••" autocomplete="current-password" required minlength="6"/>
+      </label>
+      <p class="err hidden" id="lockErr"></p>
+      <button class="btn btn-primary btn-lg" type="submit">Unlock admin</button>
     </form>
+    <p class="fine" style="margin-top:14px"><a class="link" href="/start.html#signin">User login → start.html</a></p>
   </section>
-  <p class="footer">Keepclip V1.0.0 · Admin</p>
-</div>
-<script>
-(function(){
-  if (!KC.getUser()) { location.replace('/start.html#signin'); return; }
-  const u = KC.getUser();
-  document.getElementById('adminName').textContent = u.displayName || 'User';
-  document.getElementById('adminEmail').textContent = u.email || '';
-  document.getElementById('roleLine').textContent = KC.isCreator() ? 'Creator · Admin' : 'User (device account only)';
-  document.getElementById('changeEmail').value = u.email || '';
 
-  function show(name){
-    document.getElementById('panel-home').classList.toggle('hidden', name !== 'home');
-    document.getElementById('panel-change').classList.toggle('hidden', name !== 'change');
-    document.querySelectorAll('[data-tab]').forEach(function(a){
+  <!-- #dashboard — admin home after unlock -->
+  <section id="panel-dashboard" class="panel card glass hidden">
+    <p class="eyebrow">Unlocked</p>
+    <h1>Admin dashboard</h1>
+    <p class="muted">Signed in as Keepclip Admin ID</p>
+    <p class="settings-name" id="adminName">…</p>
+    <p class="fine mono" id="adminUser"></p>
+    <div class="stat-grid" style="margin-top:16px">
+      <div class="stat"><span class="stat-n" id="aStatUsers">—</span><span class="stat-l">Mapped IDs</span></div>
+      <div class="stat"><span class="stat-n" id="aStatBlob">—</span><span class="stat-l">Blob status</span></div>
+    </div>
+    <div class="row actions-row">
+      <button class="btn" type="button" id="btnRefreshBlob">Check Blob</button>
+      <button class="btn" type="button" id="btnAdminLogout">Lock admin</button>
+      <a class="btn btn-ghost" href="/start.html">User site</a>
+    </div>
+    <p class="fine" id="adminMsg" style="margin-top:12px"></p>
+    <div id="adminInfo" class="share-box" style="margin-top:12px"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  function show(name) {
+    document.getElementById('panel-lock').classList.toggle('hidden', name !== 'lock');
+    document.getElementById('panel-dashboard').classList.toggle('hidden', name !== 'dashboard');
+    document.querySelectorAll('#adminNav [data-tab]').forEach(function (a) {
       a.classList.toggle('on', a.getAttribute('data-tab') === name);
     });
   }
-  function route(){
-    const h = (location.hash || '#home').replace(/^#/, '') || 'home';
-    show(h === 'change' ? 'change' : 'home');
-  }
-  window.addEventListener('hashchange', route); route();
 
-  document.getElementById('changeForm').addEventListener('submit', function(e){
+  function paintAdmin() {
+    var a = KC.getAdmin();
+    if (!a) return;
+    document.getElementById('adminName').textContent = a.displayName || 'Admin';
+    document.getElementById('adminUser').textContent = a.username || 'keepclip-admin';
+    document.getElementById('aStatUsers').textContent = Object.keys(KC.EMAIL_TO_ID || {}).length;
+  }
+
+  function route() {
+    var h = (location.hash || '').replace(/^#/, '') || '';
+    var admin = KC.getAdmin();
+
+    if (!admin) {
+      if (h !== 'lock') location.hash = 'lock';
+      show('lock');
+      return;
+    }
+    // logged in admin
+    if (h === 'lock') {
+      location.hash = 'dashboard';
+      return;
+    }
+    if (h !== 'dashboard') location.hash = 'dashboard';
+    show('dashboard');
+    paintAdmin();
+  }
+
+  document.getElementById('lockForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    var err = document.getElementById('changeErr');
-    var ok = document.getElementById('changeOk');
-    err.classList.add('hidden'); ok.classList.add('hidden');
+    var err = document.getElementById('lockErr');
+    err.classList.add('hidden');
     var fd = new FormData(e.target);
-    if (fd.get('password') !== fd.get('confirm')) {
-      err.textContent = 'Passwords do not match';
-      err.classList.remove('hidden');
-      return;
-    }
-    var r = KC.setPassword(fd.get('email'), fd.get('password'));
+    var r = KC.adminLogin(fd.get('user'), fd.get('password'));
     if (!r.ok) {
-      err.textContent = r.error || 'Failed';
+      err.textContent = r.error || 'Unlock failed';
       err.classList.remove('hidden');
       return;
     }
-    ok.textContent = r.mode === 'seeded-creator' ? 'Creator password set on this device.' : 'Password updated.';
-    ok.classList.remove('hidden');
+    location.hash = 'dashboard';
   });
+
+  document.getElementById('btnAdminLogout').addEventListener('click', function () {
+    KC.adminLogout();
+    location.hash = 'lock';
+  });
+
+  document.getElementById('btnRefreshBlob').addEventListener('click', async function () {
+    var msg = document.getElementById('adminMsg');
+    var box = document.getElementById('adminInfo');
+    msg.textContent = 'Checking…';
+    try {
+      var r = await fetch('/api/cloud?action=preserved');
+      var j = await r.json();
+      document.getElementById('aStatBlob').textContent = j.ok ? 'OK' : 'Err';
+      box.innerHTML =
+        '<p class="fine"><strong>Preserved Keepclip IDs</strong></p>' +
+        (j.accounts || []).map(function (a) {
+          return '<p class="fine mono">' + KCUI.esc(a.email) + '<br/>' + KCUI.esc(a.userId) + '</p>';
+        }).join('') ||
+        '<p class="fine">' + KCUI.esc(JSON.stringify(j.ids || [])) + '</p>';
+      msg.textContent = j.ok ? 'Blob reachable' : (j.error || 'Failed');
+    } catch (ex) {
+      msg.textContent = String(ex.message || ex);
+      document.getElementById('aStatBlob').textContent = 'Err';
+    }
+  });
+
+  window.addEventListener('hashchange', route);
+  if (!location.hash) location.hash = KC.getAdmin() ? 'dashboard' : 'lock';
+  route();
 })();
 </script>
 </body>

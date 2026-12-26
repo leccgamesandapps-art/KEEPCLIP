@@ -20,9 +20,8 @@
     </nav>
   </header>
 
-  <p class="badge version-pill">V1.0.0 · One cloud · Auto detect</p>
+  <p class="badge version-pill">V1.0.0 · Keepclip ID · User</p>
 
-  <!-- #home -->
   <section id="panel-home" class="panel card glass hidden" data-route="home">
     <div class="hero">
       <p class="eyebrow">Welcome back</p>
@@ -42,7 +41,6 @@
     </div>
   </section>
 
-  <!-- #link -->
   <section id="panel-link" class="panel card glass hidden" data-route="link">
     <h2>Paste a public link</h2>
     <p class="muted fine">Auto platform detection · TikTok · Instagram · Threads · YouTube</p>
@@ -59,7 +57,6 @@
     </div>
   </section>
 
-  <!-- #link_view_{platform} -->
   <section id="panel-link_view" class="panel card glass hidden" data-route="link_view">
     <div class="panel-head">
       <h2>Preview</h2>
@@ -74,7 +71,6 @@
     <p class="ok hidden" id="saveMsg"></p>
   </section>
 
-  <!-- #saved + filters -->
   <section id="panel-saved" class="panel card glass hidden" data-route="saved">
     <div class="panel-head">
       <h2>Library</h2>
@@ -90,7 +86,6 @@
     <div id="savedList" class="saved-grid"></div>
   </section>
 
-  <!-- #saved_view_{platform}?id= -->
   <section id="panel-saved_view" class="panel card glass hidden" data-route="saved_view">
     <div class="panel-head">
       <h2>Saved</h2>
@@ -104,17 +99,28 @@
     <div id="shareBox" class="share-box hidden"></div>
   </section>
 
-  <!-- #settings -->
   <section id="panel-settings" class="panel card glass hidden" data-route="settings">
     <h2>Settings</h2>
     <div class="settings-block">
-      <p class="fine">Signed in as</p>
+      <p class="fine">Keepclip ID · Signed in as</p>
       <p class="settings-name" id="setName">…</p>
       <p class="fine mono" id="setEmail"></p>
     </div>
+
+    <div class="share-box" style="margin-bottom:14px">
+      <h3 style="margin:0 0 8px;font-size:1rem">Change password</h3>
+      <p class="fine">For this Keepclip ID on this device.</p>
+      <form id="userPwForm" class="link-form" style="margin-top:10px">
+        <input name="password" type="password" class="input-lg" placeholder="New password (6+)" required minlength="6" autocomplete="new-password"/>
+        <input name="confirm" type="password" class="input-lg" placeholder="Confirm password" required minlength="6" autocomplete="new-password"/>
+        <p class="err hidden" id="pwErr"></p>
+        <p class="ok hidden" id="pwOk"></p>
+        <button class="btn btn-primary" type="submit">Save password</button>
+      </form>
+    </div>
+
     <div class="row actions-row wrap">
       <button class="btn btn-primary" id="btnImportCloud" type="button">Refresh cloud library</button>
-      <a class="btn" href="/admin.html#change">Admin · Password</a>
       <button class="btn" id="btnLogout" type="button">Log out</button>
       <a class="btn btn-ghost" href="/docs.html">Docs</a>
       <a class="btn btn-ghost" href="/discord.html">Discord</a>
@@ -132,7 +138,6 @@
   var currentSaved = null;
   var savedFilter = 'all';
 
-  /** Canonical routes from your spec */
   function parseHash() {
     var raw = (location.hash || '#home').replace(/^#/, '') || 'home';
     var parts = raw.split('?');
@@ -140,13 +145,10 @@
     var params = new URLSearchParams(parts[1] || '');
     var id = params.get('id');
     var filter = params.get('filter');
-
-    // #saved with filter in path style fallback
     if (path === 'saved' && filter) savedFilter = filter;
 
     var base = path;
     var platform = null;
-
     if (path.indexOf('link_view_') === 0) {
       base = 'link_view';
       platform = path.slice('link_view_'.length) || 'web';
@@ -160,7 +162,6 @@
       base = 'saved_view';
       platform = (currentSaved && currentSaved.platform) || 'web';
     }
-
     return { path: path, base: base, platform: platform, id: id, filter: filter };
   }
 
@@ -194,15 +195,8 @@
       document.getElementById('setEmail').textContent = u.email || '';
     }
 
-    if (h.base === 'home') {
-      show('home');
-      updateStats();
-      return;
-    }
-    if (h.base === 'link') {
-      show('link');
-      return;
-    }
+    if (h.base === 'home') { show('home'); updateStats(); return; }
+    if (h.base === 'link') { show('link'); return; }
     if (h.base === 'link_view') {
       show('link_view');
       var plat = h.platform || (preview && preview.platform) || 'web';
@@ -211,12 +205,7 @@
       if (preview) renderPreview(preview);
       return;
     }
-    if (h.base === 'saved') {
-      show('saved');
-      if (h.filter) savedFilter = h.filter;
-      paintSaved();
-      return;
-    }
+    if (h.base === 'saved') { show('saved'); if (h.filter) savedFilter = h.filter; paintSaved(); return; }
     if (h.base === 'saved_view') {
       show('saved_view');
       var splat = h.platform || 'web';
@@ -225,14 +214,9 @@
       var item = h.id ? KC.getItem(h.id) : currentSaved;
       currentSaved = item;
       renderSavedDetail(item);
-      document.getElementById('backSaved').href = '#saved';
       return;
     }
-    if (h.base === 'settings') {
-      show('settings');
-      return;
-    }
-    // fallback → home
+    if (h.base === 'settings') { show('settings'); return; }
     location.hash = 'home';
   }
 
@@ -243,8 +227,7 @@
       return;
     }
     el.innerHTML =
-      '<div class="media-meta">' +
-      KCUI.platformBadge(data.platform) +
+      '<div class="media-meta">' + KCUI.platformBadge(data.platform) +
       '<h3>' + KCUI.esc(data.title || 'Clip') + '</h3>' +
       '<p class="fine">' + KCUI.esc(data.author || '') + '</p></div>' +
       (KCUI.mediaBlock ? KCUI.mediaBlock(data) : '') +
@@ -255,13 +238,9 @@
     var el = document.getElementById('savedDetail');
     var box = document.getElementById('shareBox');
     box.classList.add('hidden');
-    if (!item) {
-      el.innerHTML = '<p class="err">Item not found</p>';
-      return;
-    }
+    if (!item) { el.innerHTML = '<p class="err">Item not found</p>'; return; }
     el.innerHTML =
-      '<div class="media-meta">' +
-      KCUI.platformBadge(item.platform) +
+      '<div class="media-meta">' + KCUI.platformBadge(item.platform) +
       '<h3>' + KCUI.esc(item.title || 'Clip') + '</h3>' +
       '<p class="fine">' + KCUI.esc(item.author || '') + '</p></div>' +
       (KCUI.mediaBlock ? KCUI.mediaBlock(item) : '') +
@@ -295,7 +274,6 @@
       }
       if (!data.platform || data.platform === 'web') data.platform = detected;
       preview = data;
-      // exact route: #link_view_tiktok | #link_view_instagram | …
       var p = data.platform || 'web';
       if (PLATS.indexOf(p) < 0) p = 'web';
       location.hash = 'link_view_' + p;
@@ -350,9 +328,39 @@
     if (!a) return;
     e.preventDefault();
     savedFilter = a.getAttribute('data-filter') || 'all';
-    // keep hash as #saved (filters are in-panel as requested)
     if (location.hash.replace(/^#/, '').split('?')[0] !== 'saved') location.hash = 'saved';
     else paintSaved();
+  });
+
+  document.getElementById('userPwForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = document.getElementById('pwErr');
+    var ok = document.getElementById('pwOk');
+    err.classList.add('hidden');
+    ok.classList.add('hidden');
+    var fd = new FormData(e.target);
+    var pw = String(fd.get('password') || '');
+    var cf = String(fd.get('confirm') || '');
+    if (pw !== cf) {
+      err.textContent = 'Passwords do not match';
+      err.classList.remove('hidden');
+      return;
+    }
+    var u = KC.getUser();
+    if (!u || !u.email) {
+      err.textContent = 'Not signed in';
+      err.classList.remove('hidden');
+      return;
+    }
+    var r = KC.setPassword(u.email, pw);
+    if (!r.ok) {
+      err.textContent = r.error || 'Failed';
+      err.classList.remove('hidden');
+      return;
+    }
+    ok.textContent = 'Password updated';
+    ok.classList.remove('hidden');
+    e.target.reset();
   });
 
   var btnImp = document.getElementById('btnImportCloud');
@@ -365,10 +373,7 @@
       if (!r.ok) msg.textContent = 'Refresh failed: ' + (r.error || '');
       else msg.textContent = 'Synced ' + (r.added || 0) + ' new · ' + (r.total || 0) + ' total';
     }
-    if (r.ok) {
-      updateStats();
-      location.hash = 'saved';
-    }
+    if (r.ok) { updateStats(); location.hash = 'saved'; }
   });
 
   document.getElementById('btnLogout').addEventListener('click', function () {
@@ -384,10 +389,7 @@
     try {
       if (!KC.autoTransferAfterAuth) return;
       var r = await KC.autoTransferAfterAuth();
-      if (r && r.ok) {
-        updateStats();
-        try { route(); } catch (e) {}
-      }
+      if (r && r.ok) { updateStats(); try { route(); } catch (e) {} }
     } catch (e) { console.warn('auto cloud', e); }
   })();
 })();
