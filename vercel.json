@@ -17,6 +17,7 @@
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/docs", "destination": "/docs.html" },
     { "source": "/discord", "destination": "/discord.html" },
-    { "source": "/games", "destination": "/games.html" }
+    { "source": "/games", "destination": "/games.html" },
+    { "source": "/chat", "destination": "/chat.html" }
   ]
 }
