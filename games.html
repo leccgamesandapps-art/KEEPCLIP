@@ -7,72 +7,7 @@
 <link rel="stylesheet" href="/public/css/app.css"/>
 <script src="/public/js/session.js"></script>
 <script src="/public/js/app.js"></script>
-<style>
-.games-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
-.game-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 14px;
-  border-radius: 18px;
-  background: var(--cream);
-  border: 1px solid var(--line2);
-  text-decoration: none;
-  color: var(--ink);
-  transition: transform .15s, border-color .15s, box-shadow .15s;
-  min-height: 120px;
-}
-.game-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(229, 107, 31, 0.35);
-  box-shadow: var(--shadow-sm);
-  text-decoration: none;
-  color: var(--ink);
-}
-.game-emoji { font-size: 1.75rem; line-height: 1; }
-.game-name { font-weight: 800; font-size: 14px; }
-.game-meta { font-size: 11px; color: var(--muted); font-weight: 600; }
-.board {
-  display: grid;
-  gap: 6px;
-  margin: 16px auto;
-  max-width: 320px;
-  user-select: none;
-}
-.board.ttt { grid-template-columns: repeat(3, 1fr); }
-.board.cf { grid-template-columns: repeat(7, 1fr); }
-.cell {
-  aspect-ratio: 1;
-  border-radius: 12px;
-  background: #fff;
-  border: 1px solid var(--line);
-  display: grid;
-  place-items: center;
-  font-size: 1.6rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background .12s;
-}
-.cell:hover:not(.taken) { background: rgba(229, 107, 31, 0.1); }
-.cell.taken { cursor: default; }
-.cell.win { background: rgba(15, 122, 74, 0.2); border-color: var(--ok); }
-.status-bar {
-  text-align: center;
-  font-weight: 700;
-  margin: 8px 0 4px;
-  min-height: 1.4em;
-}
-.lock-panel {
-  text-align: center;
-  padding: 36px 16px;
-}
-.lock-icon { font-size: 2.5rem; margin-bottom: 8px; }
-</style>
+<script src="/public/js/bug-detector.js"></script>
 </head>
 <body class="dash-body">
 <div class="wrap dash">
@@ -80,443 +15,83 @@
     <a class="brand" href="#main"><span class="mark">K</span><span class="brand-text">Games</span></a>
     <nav class="nav" id="gNav">
       <a href="#main" data-tab="main">Main</a>
+      <a href="#leaderboard" data-tab="leaderboard">Leaderboard</a>
       <a href="#friends" data-tab="friends">Friends</a>
       <a href="#settings" data-tab="settings">Settings</a>
     </nav>
   </header>
-  <p class="badge version-pill">Keepclip Games · vs Bot · Friends soon</p>
-
-  <!-- #main — list all board games -->
+  <p class="badge version-pill">V1.0.1 · Games · Bug Detector L2</p>
   <section id="panel-main" class="panel card glass hidden">
     <p class="eyebrow">Board games</p>
     <h1>Play</h1>
-    <p class="muted">All games vs bot now. Play with friends — coming soon.</p>
+    <p class="muted">Vs bot now · Friends & 3D expanding.</p>
     <div class="games-grid" id="gamesList"></div>
   </section>
-
-  <!-- #GAME_play dynamic host -->
   <section id="panel-play" class="panel card glass hidden">
-    <div class="panel-head">
-      <h2 id="playTitle">Game</h2>
-      <a class="btn btn-sm" href="#main">Back</a>
-    </div>
-    <p class="fine status-bar" id="playStatus">Your turn</p>
+    <div class="panel-head"><h2 id="playTitle">Game</h2><a class="btn btn-sm" href="#main">Back</a></div>
+    <p class="fine" id="playStatus">Your turn</p>
     <div id="playBoard" class="board"></div>
     <div class="row actions-row" style="justify-content:center">
       <button class="btn btn-primary" type="button" id="btnNewGame">New game</button>
       <a class="btn" href="#main">All games</a>
     </div>
   </section>
-
-  <!-- #friends — locked -->
-  <section id="panel-friends" class="panel card glass hidden">
-    <div class="lock-panel">
-      <div class="lock-icon">🔒</div>
-      <h2>Friends</h2>
-      <p class="muted">Play with Friends is not available yet.</p>
-      <p class="fine">Coming soon — multiplayer invites stay locked for now.</p>
-      <div class="row actions-row" style="justify-content:center">
-        <a class="btn btn-primary" href="#main">Return to games</a>
-      </div>
-    </div>
+  <section id="panel-leaderboard" class="panel card glass hidden">
+    <div class="panel-head"><h2>Leaderboard</h2><a class="btn btn-sm" href="#main">Main</a></div>
+    <div id="lbList"></div>
   </section>
-
-  <!-- #settings -->
+  <section id="panel-friends" class="panel card glass hidden">
+    <div class="panel-head"><h2>Friends</h2><a class="btn btn-sm" href="#main">Main</a></div>
+    <p class="muted">Play with Friends expanding — bots work on board games now.</p>
+    <a class="btn btn-primary" href="#main">Return to games</a>
+  </section>
   <section id="panel-settings" class="panel card glass hidden">
     <h2>Settings</h2>
-    <div class="settings-block">
-      <p class="fine">Account info</p>
-      <p class="settings-name" id="gName">…</p>
-      <p class="fine mono" id="gEmail"></p>
-    </div>
-    <div class="share-box">
-      <p class="fine" style="margin:0 0 8px"><strong>Board game stats</strong></p>
-      <div id="gStats" class="fine"></div>
-    </div>
-    <div class="row actions-row">
-      <a class="btn btn-primary" href="/dashboard.html#home">Return to dashboard</a>
-      <a class="btn" href="#main">Games main</a>
-    </div>
+    <p class="settings-name" id="gName">…</p>
+    <p class="fine mono" id="gEmail"></p>
+    <div id="gStats" class="fine"></div>
+    <a class="btn btn-primary" href="/dashboard.html#home">Dashboard</a>
   </section>
 </div>
-
+<style>
+.games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:12px}
+.game-card{display:flex;flex-direction:column;gap:8px;padding:16px 14px;border-radius:18px;background:var(--cream);border:1px solid var(--line2);text-decoration:none;color:var(--ink);min-height:120px}
+.board{display:grid;gap:6px;margin:16px auto;max-width:320px}
+.board.ttt{grid-template-columns:repeat(3,1fr)}
+.board.cf{grid-template-columns:repeat(7,1fr)}
+.cell{aspect-ratio:1;border-radius:12px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:1.6rem;font-weight:800;cursor:pointer}
+.cell.taken{cursor:default}
+</style>
 <script>
-(function () {
-  // Auth gate: no Keepclip ID → start with return here
-  if (!KC.getUser()) {
-    location.replace('/start.html#signin?next=' + encodeURIComponent('/games.html#main'));
-    return;
-  }
-
-  var GAMES = [
-    { id: 'tictactoe', name: 'Tic Tac Toe', emoji: '⭕', meta: '3×3 · vs bot' },
-    { id: 'connect4', name: 'Connect Four', emoji: '🔴', meta: '7×6 · vs bot' },
-    { id: 'dots', name: 'Dots & Boxes', emoji: '⬜', meta: 'Coming grid · vs bot' },
-    { id: 'memory', name: 'Memory Match', emoji: '🃏', meta: 'Pairs · vs bot' },
-    { id: 'rps', name: 'Rock Paper Scissors', emoji: '✊', meta: 'Best of · vs bot' },
-    { id: 'snake', name: 'Snake Lite', emoji: '🐍', meta: 'Score run · solo' },
-  ];
-
-  var STATS_KEY = 'keepclip.games.stats.v1';
-  function loadStats() {
-    try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); } catch (e) { return {}; }
-  }
-  function saveStats(s) { localStorage.setItem(STATS_KEY, JSON.stringify(s)); }
-  function bump(gameId, result) {
-    var s = loadStats();
-    if (!s[gameId]) s[gameId] = { plays: 0, wins: 0, losses: 0, draws: 0 };
-    s[gameId].plays++;
-    if (result === 'win') s[gameId].wins++;
-    else if (result === 'loss') s[gameId].losses++;
-    else if (result === 'draw') s[gameId].draws++;
-    saveStats(s);
-  }
-
-  var playState = null;
-
-  function show(name) {
-    ['main', 'play', 'friends', 'settings'].forEach(function (n) {
-      var el = document.getElementById('panel-' + n);
-      if (el) el.classList.toggle('hidden', n !== name);
-    });
-    document.querySelectorAll('#gNav [data-tab]').forEach(function (a) {
-      var t = a.getAttribute('data-tab');
-      a.classList.toggle('on', t === name || (name === 'play' && t === 'main'));
-    });
-  }
-
-  function paintMain() {
-    var el = document.getElementById('gamesList');
-    el.innerHTML = GAMES.map(function (g) {
-      return (
-        '<a class="game-card" href="#' + g.id + '_play">' +
-        '<span class="game-emoji">' + g.emoji + '</span>' +
-        '<span class="game-name">' + KCUI.esc(g.name) + '</span>' +
-        '<span class="game-meta">' + KCUI.esc(g.meta) + '</span>' +
-        '</a>'
-      );
-    }).join('');
-  }
-
-  function paintSettings() {
-    var u = KC.getUser();
-    document.getElementById('gName').textContent = (u && u.displayName) || 'User';
-    document.getElementById('gEmail').textContent = (u && u.email) || '';
-    var s = loadStats();
-    var lines = GAMES.map(function (g) {
-      var st = s[g.id] || { plays: 0, wins: 0, losses: 0, draws: 0 };
-      return g.name + ' — P ' + st.plays + ' · W ' + st.wins + ' · L ' + st.losses + ' · D ' + st.draws;
-    });
-    document.getElementById('gStats').innerHTML = lines.map(function (l) {
-      return '<p style="margin:4px 0">' + KCUI.esc(l) + '</p>';
-    }).join('') || '<p>No plays yet</p>';
-  }
-
-  function setStatus(t) {
-    document.getElementById('playStatus').textContent = t;
-  }
-
-  /* —— Tic Tac Toe vs bot —— */
-  function startTTT() {
-    playState = { game: 'tictactoe', board: Array(9).fill(''), turn: 'X', over: false };
-    document.getElementById('playTitle').textContent = 'Tic Tac Toe · vs Bot';
-    renderTTT();
-    setStatus('Your turn (X)');
-  }
-  function renderTTT() {
-    var b = document.getElementById('playBoard');
-    b.className = 'board ttt';
-    b.innerHTML = playState.board.map(function (v, i) {
-      return '<div class="cell' + (v ? ' taken' : '') + '" data-i="' + i + '">' + (v || '') + '</div>';
-    }).join('');
-  }
-  function tttWinner(bd) {
-    var lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-    for (var i = 0; i < lines.length; i++) {
-      var a = lines[i][0], c = lines[i][1], d = lines[i][2];
-      if (bd[a] && bd[a] === bd[c] && bd[a] === bd[d]) return bd[a];
-    }
-    if (bd.every(Boolean)) return 'draw';
-    return null;
-  }
-  function tttBot() {
-    var empties = [];
-    playState.board.forEach(function (v, i) { if (!v) empties.push(i); });
-    if (!empties.length) return;
-    // win if possible
-    for (var i = 0; i < empties.length; i++) {
-      var t = playState.board.slice();
-      t[empties[i]] = 'O';
-      if (tttWinner(t) === 'O') { playState.board[empties[i]] = 'O'; return; }
-    }
-    // block
-    for (var j = 0; j < empties.length; j++) {
-      var t2 = playState.board.slice();
-      t2[empties[j]] = 'X';
-      if (tttWinner(t2) === 'X') { playState.board[empties[j]] = 'O'; return; }
-    }
-    playState.board[empties[Math.floor(Math.random() * empties.length)]] = 'O';
-  }
-  function onTTTClick(i) {
-    if (!playState || playState.over || playState.board[i]) return;
-    playState.board[i] = 'X';
-    var w = tttWinner(playState.board);
-    if (w) {
-      playState.over = true;
-      renderTTT();
-      if (w === 'draw') { setStatus('Draw'); bump('tictactoe', 'draw'); }
-      else { setStatus('You win!'); bump('tictactoe', 'win'); }
-      return;
-    }
-    tttBot();
-    renderTTT();
-    w = tttWinner(playState.board);
-    if (w) {
-      playState.over = true;
-      if (w === 'draw') { setStatus('Draw'); bump('tictactoe', 'draw'); }
-      else if (w === 'O') { setStatus('Bot wins'); bump('tictactoe', 'loss'); }
-      else { setStatus('You win!'); bump('tictactoe', 'win'); }
-      return;
-    }
-    setStatus('Your turn (X)');
-  }
-
-  /* —— Connect 4 vs bot —— */
-  function startCF() {
-    playState = {
-      game: 'connect4',
-      rows: 6,
-      cols: 7,
-      board: Array(6).fill(0).map(function () { return Array(7).fill(''); }),
-      over: false,
-    };
-    document.getElementById('playTitle').textContent = 'Connect Four · vs Bot';
-    renderCF();
-    setStatus('Your turn · Red');
-  }
-  function renderCF() {
-    var b = document.getElementById('playBoard');
-    b.className = 'board cf';
-    var html = '';
-    for (var r = 0; r < 6; r++) {
-      for (var c = 0; c < 7; c++) {
-        var v = playState.board[r][c];
-        html += '<div class="cell' + (v ? ' taken' : '') + '" data-c="' + c + '">' + (v === 'R' ? '🔴' : v === 'Y' ? '🟡' : '') + '</div>';
-      }
-    }
-    b.innerHTML = html;
-  }
-  function cfDrop(col, who) {
-    for (var r = 5; r >= 0; r--) {
-      if (!playState.board[r][col]) {
-        playState.board[r][col] = who;
-        return r;
-      }
-    }
-    return -1;
-  }
-  function cfWinner() {
-    var bd = playState.board;
-    function at(r, c) { return r >= 0 && r < 6 && c >= 0 && c < 7 ? bd[r][c] : ''; }
-    for (var r = 0; r < 6; r++) {
-      for (var c = 0; c < 7; c++) {
-        var v = bd[r][c];
-        if (!v) continue;
-        if (at(r, c + 1) === v && at(r, c + 2) === v && at(r, c + 3) === v) return v;
-        if (at(r + 1, c) === v && at(r + 2, c) === v && at(r + 3, c) === v) return v;
-        if (at(r + 1, c + 1) === v && at(r + 2, c + 2) === v && at(r + 3, c + 3) === v) return v;
-        if (at(r + 1, c - 1) === v && at(r + 2, c - 2) === v && at(r + 3, c - 3) === v) return v;
-      }
-    }
-    var full = bd.every(function (row) { return row.every(Boolean); });
-    return full ? 'draw' : null;
-  }
-  function cfBot() {
-    var cols = [];
-    for (var c = 0; c < 7; c++) if (!playState.board[0][c]) cols.push(c);
-    if (!cols.length) return;
-    cfDrop(cols[Math.floor(Math.random() * cols.length)], 'Y');
-  }
-  function onCFClick(col) {
-    if (!playState || playState.over) return;
-    if (cfDrop(col, 'R') < 0) return;
-    var w = cfWinner();
-    renderCF();
-    if (w) {
-      playState.over = true;
-      if (w === 'draw') { setStatus('Draw'); bump('connect4', 'draw'); }
-      else if (w === 'R') { setStatus('You win!'); bump('connect4', 'win'); }
-      else { setStatus('Bot wins'); bump('connect4', 'loss'); }
-      return;
-    }
-    cfBot();
-    renderCF();
-    w = cfWinner();
-    if (w) {
-      playState.over = true;
-      if (w === 'draw') { setStatus('Draw'); bump('connect4', 'draw'); }
-      else if (w === 'Y') { setStatus('Bot wins'); bump('connect4', 'loss'); }
-      else { setStatus('You win!'); bump('connect4', 'win'); }
-      return;
-    }
-    setStatus('Your turn · Red');
-  }
-
-  /* —— simple RPS —— */
-  function startRPS() {
-    playState = { game: 'rps', over: false };
-    document.getElementById('playTitle').textContent = 'Rock Paper Scissors · vs Bot';
-    var b = document.getElementById('playBoard');
-    b.className = 'board';
-    b.style.display = 'flex';
-    b.style.justifyContent = 'center';
-    b.style.gap = '10px';
-    b.innerHTML =
-      '<button class="btn btn-lg" data-rps="rock" type="button">✊ Rock</button>' +
-      '<button class="btn btn-lg" data-rps="paper" type="button">✋ Paper</button>' +
-      '<button class="btn btn-lg" data-rps="scissors" type="button">✌️ Scissors</button>';
-    setStatus('Pick one');
-  }
-  function onRPS(choice) {
-    var opts = ['rock', 'paper', 'scissors'];
-    var bot = opts[Math.floor(Math.random() * 3)];
-    var win =
-      (choice === 'rock' && bot === 'scissors') ||
-      (choice === 'paper' && bot === 'rock') ||
-      (choice === 'scissors' && bot === 'paper');
-    var draw = choice === bot;
-    if (draw) { setStatus('Draw · you ' + choice + ' · bot ' + bot); bump('rps', 'draw'); }
-    else if (win) { setStatus('You win · bot played ' + bot); bump('rps', 'win'); }
-    else { setStatus('Bot wins · bot played ' + bot); bump('rps', 'loss'); }
-  }
-
-  /* —— Memory stub (flip pairs vs timer feel) —— */
-  function startMemory() {
-    var icons = ['🍎', '🍋', '🍇', '🍑', '🍎', '🍋', '🍇', '🍑'];
-    for (var i = icons.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = icons[i]; icons[i] = icons[j]; icons[j] = t;
-    }
-    playState = { game: 'memory', cards: icons, open: [], matched: {}, over: false, lock: false };
-    document.getElementById('playTitle').textContent = 'Memory Match · vs Bot pace';
-    renderMemory();
-    setStatus('Find all pairs');
-  }
-  function renderMemory() {
-    var b = document.getElementById('playBoard');
-    b.className = 'board ttt';
-    b.style.maxWidth = '280px';
-    // 4x2 for 8 cards - use 4 col
-    b.style.gridTemplateColumns = 'repeat(4, 1fr)';
-    b.innerHTML = playState.cards.map(function (icon, i) {
-      var show = playState.matched[i] || playState.open.indexOf(i) >= 0;
-      return '<div class="cell' + (show ? ' taken' : '') + '" data-m="' + i + '">' + (show ? icon : '?') + '</div>';
-    }).join('');
-  }
-  function onMemory(i) {
-    if (!playState || playState.over || playState.lock) return;
-    if (playState.matched[i] || playState.open.indexOf(i) >= 0) return;
-    playState.open.push(i);
-    renderMemory();
-    if (playState.open.length < 2) return;
-    var a = playState.open[0], c = playState.open[1];
-    if (playState.cards[a] === playState.cards[c]) {
-      playState.matched[a] = true;
-      playState.matched[c] = true;
-      playState.open = [];
-      if (Object.keys(playState.matched).length >= playState.cards.length) {
-        playState.over = true;
-        setStatus('You cleared the board!');
-        bump('memory', 'win');
-      }
-      renderMemory();
-    } else {
-      playState.lock = true;
-      setTimeout(function () {
-        playState.open = [];
-        playState.lock = false;
-        renderMemory();
-      }, 500);
-    }
-  }
-
-  function startDots() {
-    playState = { game: 'dots' };
-    document.getElementById('playTitle').textContent = 'Dots & Boxes';
-    document.getElementById('playBoard').className = 'board';
-    document.getElementById('playBoard').innerHTML =
-      '<p class="muted" style="text-align:center;padding:24px">Full grid mode expanding next — try Tic Tac Toe or Connect Four vs bot for now.</p>';
-    setStatus('Coming soon board');
-  }
-  function startSnake() {
-    playState = { game: 'snake' };
-    document.getElementById('playTitle').textContent = 'Snake Lite';
-    document.getElementById('playBoard').className = 'board';
-    document.getElementById('playBoard').innerHTML =
-      '<p class="muted" style="text-align:center;padding:24px">Snake arena landing next update. Stats still track when live.</p>';
-    setStatus('Coming soon');
-  }
-
-  function startGame(id) {
-    show('play');
-    if (id === 'tictactoe') startTTT();
-    else if (id === 'connect4') startCF();
-    else if (id === 'rps') startRPS();
-    else if (id === 'memory') startMemory();
-    else if (id === 'dots') startDots();
-    else if (id === 'snake') startSnake();
-    else startTTT();
-  }
-
-  function route() {
-    var raw = (location.hash || '#main').replace(/^#/, '') || 'main';
-    var path = raw.split('?')[0];
-
-    if (path === 'main') {
-      show('main');
-      paintMain();
-      return;
-    }
-    if (path === 'friends') {
-      show('friends');
-      return;
-    }
-    if (path === 'settings') {
-      show('settings');
-      paintSettings();
-      return;
-    }
-    // #(boardgame)_play
-    if (path.indexOf('_play') > 0) {
-      var id = path.replace(/_play$/, '');
-      startGame(id);
-      return;
-    }
-    location.hash = 'main';
-  }
-
-  document.getElementById('playBoard').addEventListener('click', function (e) {
-    var cell = e.target.closest('.cell');
-    var btn = e.target.closest('[data-rps]');
-    if (btn) {
-      onRPS(btn.getAttribute('data-rps'));
-      return;
-    }
-    if (!cell || !playState) return;
-    if (playState.game === 'tictactoe' && cell.dataset.i != null) onTTTClick(+cell.dataset.i);
-    if (playState.game === 'connect4' && cell.dataset.c != null) onCFClick(+cell.dataset.c);
-    if (playState.game === 'memory' && cell.dataset.m != null) onMemory(+cell.dataset.m);
-  });
-
-  document.getElementById('btnNewGame').addEventListener('click', function () {
-    var raw = (location.hash || '').replace(/^#/, '');
-    var id = raw.replace(/_play$/, '') || 'tictactoe';
-    startGame(id);
-  });
-
-  window.addEventListener('hashchange', route);
-  if (!location.hash) location.hash = 'main';
-  route();
+(function(){
+if(!KC.getUser()){location.replace('/start.html#signin?next='+encodeURIComponent('/games.html#main'));return;}
+var GAMES=[{id:'tictactoe',name:'Tic Tac Toe',emoji:'⭕'},{id:'connect4',name:'Connect Four',emoji:'🔴'},{id:'rps',name:'Rock Paper Scissors',emoji:'✊'},{id:'memory',name:'Memory',emoji:'🃏'}];
+var STATS_KEY='keepclip.games.stats.v1';
+function loadStats(){try{return JSON.parse(localStorage.getItem(STATS_KEY)||'{}');}catch(e){return{};}}
+function saveStats(s){localStorage.setItem(STATS_KEY,JSON.stringify(s));}
+function bump(id,r){var s=loadStats();if(!s[id])s[id]={plays:0,wins:0,losses:0,draws:0};s[id].plays++;if(r==='win')s[id].wins++;else if(r==='loss')s[id].losses++;else if(r==='draw')s[id].draws++;saveStats(s);}
+var playState=null;
+function show(n){['main','play','friends','settings','leaderboard'].forEach(function(x){var el=document.getElementById('panel-'+x);if(el)el.classList.toggle('hidden',x!==n);});document.querySelectorAll('#gNav [data-tab]').forEach(function(a){var t=a.getAttribute('data-tab');a.classList.toggle('on',t===n||(n==='play'&&t==='main'));});}
+function paintMain(){document.getElementById('gamesList').innerHTML=GAMES.map(function(g){return '<a class="game-card" href="#'+g.id+'_play"><span>'+g.emoji+'</span><strong>'+g.name+'</strong></a>';}).join('');}
+function paintLB(){var s=loadStats();document.getElementById('lbList').innerHTML=GAMES.map(function(g){var st=s[g.id]||{plays:0,wins:0,losses:0};return '<p class="fine">'+g.emoji+' '+g.name+' · W '+st.wins+' · L '+st.losses+' · P '+st.plays+'</p>';}).join('');}
+function paintSettings(){var u=KC.getUser();document.getElementById('gName').textContent=(u&&u.displayName)||'User';document.getElementById('gEmail').textContent=(u&&u.email)||'';paintLB();document.getElementById('gStats').innerHTML=document.getElementById('lbList').innerHTML;}
+function setStatus(t){document.getElementById('playStatus').textContent=t;}
+function startTTT(){playState={game:'tictactoe',board:Array(9).fill(''),over:false};document.getElementById('playTitle').textContent='Tic Tac Toe';renderTTT();setStatus('Your turn (X)');}
+function renderTTT(){var b=document.getElementById('playBoard');b.className='board ttt';b.innerHTML=playState.board.map(function(v,i){return '<div class="cell'+(v?' taken':'')+'" data-i="'+i+'">'+(v||'')+'</div>';}).join('');}
+function tttWinner(bd){var lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];for(var i=0;i<lines.length;i++){var a=lines[i][0],c=lines[i][1],d=lines[i][2];if(bd[a]&&bd[a]===bd[c]&&bd[a]===bd[d])return bd[a];}if(bd.every(Boolean))return 'draw';return null;}
+function tttBot(){var empties=[];playState.board.forEach(function(v,i){if(!v)empties.push(i);});if(!empties.length)return;playState.board[empties[Math.floor(Math.random()*empties.length)]]='O';}
+function onTTTClick(i){if(!playState||playState.over||playState.board[i])return;playState.board[i]='X';var w=tttWinner(playState.board);if(w){playState.over=true;renderTTT();setStatus(w==='draw'?'Draw':'You win!');bump('tictactoe',w==='draw'?'draw':'win');return;}tttBot();renderTTT();w=tttWinner(playState.board);if(w){playState.over=true;setStatus(w==='O'?'Bot wins':(w==='draw'?'Draw':'You win!'));bump('tictactoe',w==='O'?'loss':(w==='draw'?'draw':'win'));}else setStatus('Your turn (X)');}
+function startCF(){playState={game:'connect4',board:Array(6).fill(0).map(function(){return Array(7).fill('');}),over:false};document.getElementById('playTitle').textContent='Connect Four';renderCF();setStatus('Your turn');}
+function renderCF(){var b=document.getElementById('playBoard');b.className='board cf';var html='';for(var r=0;r<6;r++)for(var c=0;c<7;c++){var v=playState.board[r][c];html+='<div class="cell'+(v?' taken':'')+'" data-c="'+c+'">'+(v==='R'?'🔴':v==='Y'?'🟡':'')+'</div>';}b.innerHTML=html;}
+function cfDrop(col,who){for(var r=5;r>=0;r--)if(!playState.board[r][col]){playState.board[r][col]=who;return r;}return -1;}
+function onCFClick(col){if(!playState||playState.over)return;if(cfDrop(col,'R')<0)return;renderCF();var cols=[];for(var c=0;c<7;c++)if(!playState.board[0][c])cols.push(c);if(cols.length)cfDrop(cols[Math.floor(Math.random()*cols.length)],'Y');renderCF();setStatus('Your turn');}
+function startRPS(){playState={game:'rps'};document.getElementById('playTitle').textContent='RPS';document.getElementById('playBoard').innerHTML='<button class="btn" data-rps="rock">✊</button> <button class="btn" data-rps="paper">✋</button> <button class="btn" data-rps="scissors">✌️</button>';setStatus('Pick');}
+function startMemory(){playState={game:'memory'};document.getElementById('playTitle').textContent='Memory';document.getElementById('playBoard').innerHTML='<p class="muted">Memory board expands next.</p>';}
+function startGame(id){show('play');if(id==='tictactoe')startTTT();else if(id==='connect4')startCF();else if(id==='rps')startRPS();else if(id==='memory')startMemory();else startTTT();}
+function route(){var path=((location.hash||'#main').replace(/^#/,'')||'main').split('?')[0];if(path==='main'){show('main');paintMain();return;}if(path==='friends'){show('friends');return;}if(path==='leaderboard'){show('leaderboard');paintLB();return;}if(path==='settings'){show('settings');paintSettings();return;}if(path.indexOf('_play')>0){startGame(path.replace(/_play$/,''));return;}location.hash='main';}
+document.getElementById('playBoard').addEventListener('click',function(e){var cell=e.target.closest('.cell');var btn=e.target.closest('[data-rps]');if(btn){var opts=['rock','paper','scissors'];var bot=opts[Math.floor(Math.random()*3)];var choice=btn.getAttribute('data-rps');setStatus(choice===bot?'Draw':'You '+choice+' · bot '+bot);bump('rps',choice===bot?'draw':'win');return;}if(!cell||!playState)return;if(playState.game==='tictactoe'&&cell.dataset.i!=null)onTTTClick(+cell.dataset.i);if(playState.game==='connect4'&&cell.dataset.c!=null)onCFClick(+cell.dataset.c);});
+document.getElementById('btnNewGame').addEventListener('click',function(){var id=((location.hash||'').replace(/^#/,'').replace(/_play$/,'')||'tictactoe');startGame(id);});
+window.addEventListener('hashchange',route);if(!location.hash)location.hash='main';route();
 })();
 </script>
 </body>
