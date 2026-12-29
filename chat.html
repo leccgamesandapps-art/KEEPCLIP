@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Chat — Keepclip</title>
+<link rel="stylesheet" href="/public/css/app.css"/>
+<script src="/public/js/session.js"></script>
+<script src="/public/js/app.js"></script>
+<style>
+.msg-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.msg{padding:12px 14px;border-radius:16px;background:var(--cream);border:1px solid var(--line2)}
+.msg-share{border-left:3px solid var(--orange)}
+.friend-row{display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:14px;background:var(--cream);border:1px solid var(--line2);margin-bottom:8px}
+</style>
+</head>
+<body class="dash-body">
+<div class="wrap dash">
+<header class="top glass">
+<a class="brand" href="#main"><span class="mark">K</span><span class="brand-text">Chat</span></a>
+<nav class="nav" id="cNav">
+<a href="#main" data-tab="main">Main</a>
+<a href="#chat" data-tab="chat">Chat</a>
+<a href="#friends" data-tab="friends">Friends</a>
+</nav>
+</header>
+<p class="badge version-pill">V1.0.1 · Friends & Chat</p>
+<section id="panel-main" class="panel card glass hidden">
+<p class="eyebrow">Keepclip Chat</p>
+<h1>Friends & messages</h1>
+<p class="muted">Chat is for friends and shares — not your clip library.</p>
+<div class="row actions-row">
+<a class="btn btn-primary" href="#chat">Open chat</a>
+<a class="btn" href="#friends">Friends</a>
+<a class="btn btn-ghost" href="/dashboard.html#home">Dashboard</a>
+<a class="btn btn-ghost" href="/games.html#main">Games</a>
+</div>
+<div class="share-box" style="margin-top:16px">
+<p class="fine"><strong>Announcements</strong></p>
+<p class="fine">· Share YourCode from Dashboard → Share to Chat.</p>
+<p class="fine">· Friends list is on-device for now.</p>
+</div>
+</section>
+<section id="panel-chat" class="panel card glass hidden">
+<div class="panel-head"><h2>Chat</h2><a class="btn btn-sm" href="#main">Main</a></div>
+<div id="msgList" class="msg-list"></div>
+</section>
+<section id="panel-friends" class="panel card glass hidden">
+<div class="panel-head"><h2>Friends</h2><a class="btn btn-sm" href="#main">Main</a></div>
+<form id="addFriend" class="link-form">
+<input name="name" class="input-lg" placeholder="Friend name" required/>
+<button class="btn btn-primary" type="submit">Add friend</button>
+</form>
+<div id="friendList" style="margin-top:14px"></div>
+</section>
+</div>
+<script>
+(function(){
+if(!KCUI.guardAuth())return;
+function show(n){['main','chat','friends'].forEach(function(x){var el=document.getElementById('panel-'+x);if(el)el.classList.toggle('hidden',x!==n);});
+document.querySelectorAll('#cNav [data-tab]').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-tab')===n);});}
+function paintChat(){var data=KCUI.loadChat();var main=(data.threads||[]).find(function(t){return t.id==='main';});var msgs=(main&&main.messages)||[];var el=document.getElementById('msgList');
+if(!msgs.length){el.innerHTML='<p class="muted empty-state">No messages. Share from Dashboard.</p>';return;}
+el.innerHTML=msgs.map(function(m){if(m.type==='share'){return '<div class="msg msg-share"><p class="fine"><strong>'+KCUI.esc(m.from)+'</strong> shared</p><p><strong>'+KCUI.esc(m.title||'Clip')+'</strong></p><p class="fine mono">'+KCUI.esc(m.code||'')+'</p>'+(m.url?'<p class="fine"><a class="link" href="'+KCUI.esc(m.url)+'" target="_blank">Open</a></p>':'')+'</div>';}return '<div class="msg"><p>'+KCUI.esc(m.text||'')+'</p></div>';}).join('');}
+function paintFriends(){var data=KCUI.loadChat();var friends=data.friends||[];var el=document.getElementById('friendList');
+if(!friends.length){el.innerHTML='<p class="muted">No friends yet.</p>';return;}
+el.innerHTML=friends.map(function(f,i){return '<div class="friend-row"><strong>'+KCUI.esc(f.name)+'</strong><button type="button" class="btn btn-sm" data-rm="'+i+'">Remove</button></div>';}).join('');}
+function route(){var h=(location.hash||'#main').replace(/^#/,'')||'main';if(h==='chat'){show('chat');paintChat();return;}if(h==='friends'){show('friends');paintFriends();return;}show('main');}
+document.getElementById('addFriend').addEventListener('submit',function(e){e.preventDefault();var name=new FormData(e.target).get('name');var data=KCUI.loadChat();data.friends=data.friends||[];data.friends.push({name:String(name),at:new Date().toISOString()});KCUI.saveChat(data);e.target.reset();paintFriends();});
+document.getElementById('friendList').addEventListener('click',function(e){var btn=e.target.closest('[data-rm]');if(!btn)return;var data=KCUI.loadChat();data.friends.splice(+btn.getAttribute('data-rm'),1);KCUI.saveChat(data);paintFriends();});
+window.addEventListener('hashchange',route);if(!location.hash)location.hash='main';route();
+})();
+</script>
+</body>
+</html>
