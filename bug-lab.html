@@ -14,8 +14,6 @@
 .bug-meta{font-size:.78rem;color:var(--muted);word-break:break-word}
 .stack{font-family:ui-monospace,monospace;font-size:.72rem;white-space:pre-wrap;max-height:140px;overflow:auto;background:rgba(0,0,0,.04);padding:8px;border-radius:8px;margin-top:6px}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.filters button{font-size:.8rem}
-.filters button.on{background:var(--orange);color:#fff;border-color:var(--orange)}
 </style>
 </head>
 <body class="dash-body">
@@ -24,13 +22,13 @@
     <a class="brand" href="/"><span class="mark">K</span><span class="brand-text">Bug Lab L2</span></a>
     <nav class="nav"><a href="/admin.html">Admin</a><a href="/docs.html">Docs</a></nav>
   </header>
-  <p class="badge version-pill">Secret · AI Bug Detector L2 · All pages &amp; #routes</p>
+  <p class="badge version-pill">Secret · AI Bug Detector L2</p>
 
   <section class="card glass" id="lock">
     <h1>AI Bug Lab</h1>
-    <p class="muted">Creators only. Monitors every HTML, hash route, JS error, API fail, and asset miss.</p>
+    <p class="muted">Creators only. Live reports from all pages and #routes.</p>
     <form id="unlockForm" class="link-form">
-      <input name="key" type="password" class="input-lg" placeholder="Bug Lab secret" required/>
+      <input id="keyInput" name="key" type="password" class="input-lg" placeholder="Bug Lab secret" required autocomplete="current-password"/>
       <button class="btn btn-primary" type="submit">Unlock</button>
     </form>
     <p class="err hidden" id="lockErr"></p>
@@ -60,52 +58,118 @@
   </section>
 </div>
 <script>
-(function(){
-  var KEY='keepclip.buglab.key';
-  var key=sessionStorage.getItem(KEY)||'';
-  var all=[];
-  var filter='all';
-  function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
-  function showLab(on){document.getElementById('lock').classList.toggle('hidden',on);document.getElementById('lab').classList.toggle('hidden',!on);}
-  function paint(){
-    var bugs=all.filter(function(b){
-      if(filter==='all') return b.kind!=='health'; // hide health noise by default on ALL
-      if(filter==='health') return b.kind==='health';
-      if(filter==='probe') return b.kind==='probe';
-      if(filter==='api') return b.kind==='api';
-      if(filter==='media') return b.kind==='media'||/media/i.test(b.aiNote||'');
-      if(filter==='error') return b.severity==='error';
-      if(filter==='warn') return b.severity==='warn';
+(function () {
+  var KEY = 'keepclip.buglab.key';
+  var key = sessionStorage.getItem(KEY) || '';
+  var all = [];
+  var filter = 'all';
+
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showLab(on) {
+    document.getElementById('lock').classList.toggle('hidden', on);
+    document.getElementById('lab').classList.toggle('hidden', !on);
+  }
+
+  function paint() {
+    var bugs = all.filter(function (b) {
+      if (filter === 'all') return b.kind !== 'health';
+      if (filter === 'health') return b.kind === 'health';
+      if (filter === 'probe') return b.kind === 'probe';
+      if (filter === 'api') return b.kind === 'api';
+      if (filter === 'media') return b.kind === 'media' || /media/i.test(b.aiNote || '');
+      if (filter === 'error') return b.severity === 'error';
+      if (filter === 'warn') return b.severity === 'warn';
       return true;
     });
-    var el=document.getElementById('list');
-    if(!bugs.length){el.innerHTML='<p class="muted">No reports for this filter.</p>';return;}
-    el.innerHTML=bugs.map(function(b){
-      var sev=b.severity==='warn'?'warn':(b.severity==='info'?'info':'error');
-      return '<div class="bug-card '+sev+'">'+'
-        <p><strong>'+esc(b.message)+'</strong></p>'+
-        '<p class="bug-meta">AI · '+esc(b.aiNote||'—')+'</p>'+
-        '<p class="bug-meta">Started · '+esc(b.startedAt||'—')+' · Reported · '+esc(b.reportedAt||'—')+'</p>'+
-        '<p class="bug-meta">Page · '+esc(b.page)+' '+esc(b.hash)+' · kind '+esc(b.kind)+' · session '+esc(b.sessionId||'')+'</p>'+
-        '<p class="bug-meta">File hint · '+esc(b.fileHint||'—')+'</p>'+
-        '<p class="bug-meta">User · '+esc(b.email||b.userId||'anon')+'</p>'+
-        (b.stack?'<div class="stack">'+esc(b.stack)+'</div>':'')+
-        '</div>';
+    var el = document.getElementById('list');
+    if (!bugs.length) {
+      el.innerHTML = '<p class="muted">No reports for this filter.</p>';
+      return;
+    }
+    el.innerHTML = bugs.map(function (b) {
+      var sev = b.severity === 'warn' ? 'warn' : (b.severity === 'info' ? 'info' : 'error');
+      var html = '<div class="bug-card ' + sev + '">';
+      html += '<p><strong>' + esc(b.message) + '</strong></p>';
+      html += '<p class="bug-meta">AI · ' + esc(b.aiNote || '—') + '</p>';
+      html += '<p class="bug-meta">Started · ' + esc(b.startedAt || '—') + ' · Reported · ' + esc(b.reportedAt || '—') + '</p>';
+      html += '<p class="bug-meta">Page · ' + esc(b.page) + ' ' + esc(b.hash) + ' · kind ' + esc(b.kind) + '</p>';
+      html += '<p class="bug-meta">File · ' + esc(b.fileHint || '—') + '</p>';
+      html += '<p class="bug-meta">User · ' + esc(b.email || b.userId || 'anon') + '</p>';
+      if (b.stack) html += '<div class="stack">' + esc(b.stack) + '</div>';
+      html += '</div>';
+      return html;
     }).join('');
   }
-  async function load(){
-    var r=await fetch('/api/bugs?action=list',{headers:{'X-Bug-Lab-Key':key}});
-    var j=await r.json();
-    if(!j.ok){sessionStorage.removeItem(KEY);key='';showLab(false);document.getElementById('lockErr').textContent=j.error||'Unauthorized';document.getElementById('lockErr').classList.remove('hidden');return;}
-    all=j.bugs||[];
-    document.getElementById('labStats').textContent=(j.count||0)+' stored · updated '+(j.updatedAt||'—');
-    paint();
+
+  async function load() {
+    var err = document.getElementById('lockErr');
+    try {
+      var r = await fetch('/api/bugs?action=list', {
+        headers: { 'X-Bug-Lab-Key': key },
+      });
+      var j = await r.json();
+      if (!j.ok) {
+        sessionStorage.removeItem(KEY);
+        key = '';
+        showLab(false);
+        err.textContent = j.error || 'Unauthorized';
+        err.classList.remove('hidden');
+        return;
+      }
+      all = j.bugs || [];
+      document.getElementById('labStats').textContent =
+        (j.count || 0) + ' stored · updated ' + (j.updatedAt || '—');
+      paint();
+    } catch (e) {
+      err.textContent = String(e.message || e);
+      err.classList.remove('hidden');
+      showLab(false);
+    }
   }
-  document.getElementById('unlockForm').addEventListener('submit',async function(e){e.preventDefault();key=new FormData(e.target).get('key');sessionStorage.setItem(KEY,key);showLab(true);await load();});
-  document.getElementById('btnRefresh').addEventListener('click',load);
-  document.getElementById('btnClear').addEventListener('click',async function(){if(!confirm('Clear all?'))return;await fetch('/api/bugs?action=clear',{method:'POST',headers:{'Content-Type':'application/json','X-Bug-Lab-Key':key},body:JSON.stringify({action:'clear',key:key})});await load();});
-  document.getElementById('filters').addEventListener('click',function(e){var b=e.target.closest('[data-f]');if(!b)return;filter=b.getAttribute('data-f');document.querySelectorAll('#filters [data-f]').forEach(function(x){x.classList.toggle('on',x===b);});paint();});
-  if(key){showLab(true);load();}
+
+  document.getElementById('unlockForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    key = document.getElementById('keyInput').value;
+    sessionStorage.setItem(KEY, key);
+    document.getElementById('lockErr').classList.add('hidden');
+    showLab(true);
+    load();
+  });
+
+  document.getElementById('btnRefresh').addEventListener('click', function () { load(); });
+  document.getElementById('btnClear').addEventListener('click', async function () {
+    if (!confirm('Clear all bug reports?')) return;
+    await fetch('/api/bugs?action=clear', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Bug-Lab-Key': key,
+      },
+      body: JSON.stringify({ action: 'clear', key: key }),
+    });
+    await load();
+  });
+
+  document.getElementById('filters').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-f]');
+    if (!b) return;
+    filter = b.getAttribute('data-f');
+    document.querySelectorAll('#filters [data-f]').forEach(function (x) {
+      x.classList.toggle('on', x === b);
+    });
+    paint();
+  });
+
+  if (key) {
+    showLab(true);
+    load();
+  }
 })();
 </script>
 </body>
