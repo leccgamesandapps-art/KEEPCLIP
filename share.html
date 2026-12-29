@@ -1,51 +1,33 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Share — Keepclip</title>
 <link rel="stylesheet" href="/public/css/app.css"/>
-<script src="/public/js/app.js"></script>
+<script src="/public/js/bug-detector.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
-    <a class="brand" href="/"><span class="mark">K</span> Keepclip</a>
-  </div>
-  <div class="card" id="box">
-    <p class="kicker">Shared clip</p>
-    <p class="muted">Loading…</p>
-  </div>
-  <p class="footer">Keepclip V1.0.0</p>
+  <header class="top"><a class="brand" href="/"><span class="mark">K</span> Keepclip</a></header>
+  <section class="card glass">
+    <h1>Shared clip</h1>
+    <p class="muted" id="msg">Loading…</p>
+    <div id="box"></div>
+  </section>
 </div>
 <script>
-(async function(){
-  const box = document.getElementById('box');
-  const params = new URLSearchParams(location.search);
-  const code = params.get('code') || (location.pathname.split('/').pop() || '');
-  if (!code || code === 'share.html') {
-    box.innerHTML = '<p class="err">Missing share code</p>';
-    return;
-  }
-  try {
-    const r = await fetch('/api/share?code=' + encodeURIComponent(code));
-    const j = await r.json();
-    if (!j.ok || !j.item) {
-      box.innerHTML = '<p class="err">' + (j.error || 'Share not found') + '</p>';
-      return;
-    }
-    const it = j.item;
-    const esc = (window.KCUI && KCUI.esc) ? KCUI.esc : function(s){ return String(s||''); };
-    const badge = (window.KCUI && KCUI.platformBadge) ? KCUI.platformBadge(it.platform) : (it.platform || '');
-    box.innerHTML =
-      (it.platform ? '<p>' + badge + '</p>' : '') +
-      '<h1 style="font-family:var(--display);font-size:1.6rem;margin:8px 0">' + esc(it.title || 'Clip') + '</h1>' +
-      '<p class="fine">' + esc(it.author || '') + '</p>' +
-      (it.thumb ? '<img class="preview-media" src="' + esc(it.thumb) + '" alt=""/>' : '') +
-      (it.url ? '<p class="row" style="margin-top:12px"><a class="btn btn-primary" href="' + esc(it.url) + '" target="_blank" rel="noopener">Open original</a></p>' : '') +
-      '<p class="fine mono" style="margin-top:12px">YourCode: ' + esc(code) + '</p>';
-  } catch (e) {
-    box.innerHTML = '<p class="err">Failed to load share</p>';
-  }
+(function(){
+  var code = new URLSearchParams(location.search).get('code') || (location.pathname.split('/').pop()||'');
+  if(!code || code === 'share.html'){ document.getElementById('msg').textContent = 'Missing code'; return; }
+  fetch('/api/share?action=get&code=' + encodeURIComponent(code))
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(!j.ok){ document.getElementById('msg').textContent = j.error || 'Not found'; return; }
+      document.getElementById('msg').textContent = j.title || 'Clip';
+      document.getElementById('box').innerHTML = '<p class="fine">' + (j.platform||'') + '</p><p class="fine mono">' + (j.url||'') + '</p>';
+    })
+    .catch(function(e){ document.getElementById('msg').textContent = String(e.message||e); if(window.KCBug) KCBug.report('share-page', String(e.message||e), {stack:e.stack||''}); });
 })();
 </script>
 </body>

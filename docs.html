@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>Docs — Keepclip V1.0.1</title>
 <link rel="stylesheet" href="/public/css/app.css"/>
+<script src="/public/js/bug-detector.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -17,74 +18,32 @@
       <a href="/discord.html">Discord</a>
     </nav>
   </header>
-
   <section class="hero" style="padding-top:12px">
     <p class="kicker">Documentation</p>
     <h1>How Keepclip works</h1>
-    <p class="lead"><strong>V1.0.1</strong> — three apps, one Keepclip ID: Dashboard (Saved &amp; Share), Games, and Chat.</p>
+    <p class="lead"><strong>V1.0.1</strong> — Dashboard · Games · Chat · AI Bug Detector L2</p>
   </section>
-
+  <div class="card glass" style="margin-bottom:14px">
+    <h2>AI Bug Detector L2</h2>
+    <p class="muted fine">Runs on every public page. Captures JS errors, hash-route probes (e.g. dashboard #home), failed API calls, broken assets, and media errors. Creators review reports at the secret Bug Lab (not linked in public nav).</p>
+  </div>
   <div class="card glass" style="margin-bottom:14px">
     <h2>What’s new in V1.0.1</h2>
     <ul class="muted" style="line-height:1.85">
-      <li><strong>Media stop fix</strong> — closing or leaving a clip stops playback so video does not keep playing on <span class="mono">#home</span>.</li>
-      <li><strong>App split</strong> — Dashboard = library only; Games = play &amp; leaderboard; Chat = friends &amp; messages.</li>
-      <li><strong>Share to Chat</strong> — after creating a YourCode, send it into Chat from the Share popup.</li>
-      <li><strong>Fetch upgrade</strong> — TikTok short links (<span class="mono">vt.</span> / <span class="mono">vm.</span>), Instagram, Threads, YouTube previews improved.</li>
-      <li><strong>Discord dual bots</strong> — Bot1 media share · Bot2 Stacker admin (see Discord docs).</li>
-      <li><strong>Chat app</strong> — <span class="mono">chat.html</span> with <span class="mono">#main</span>, <span class="mono">#chat</span>, <span class="mono">#friends</span>.</li>
-      <li><strong>Games</strong> — more board games vs bot; friends &amp; leaderboard routes.</li>
+      <li>Media stop fix on leave route</li>
+      <li>App split: Dashboard / Games / Chat</li>
+      <li>Share to Chat</li>
+      <li>Fetch upgrade (TikTok short links)</li>
+      <li>Dual Discord bots</li>
+      <li>Bug Detector L2 — all HTML + #routes + JS/API</li>
     </ul>
   </div>
-
-  <div class="feature-row" style="margin-bottom:14px">
-    <div class="card">
-      <div class="card-icon">1</div>
-      <h3>Dashboard</h3>
-      <p class="muted fine"><span class="mono">dashboard.html</span> — paste links, save clips, filter library, YourCode share. Not for chat or games.</p>
-      <p class="fine mono">#home · #link · #link_view_* · #saved · #saved_view_* · #settings</p>
-    </div>
-    <div class="card">
-      <div class="card-icon">2</div>
-      <h3>Games</h3>
-      <p class="muted fine"><span class="mono">games.html</span> — board games vs bot, friends area, leaderboard. Separate from Saved.</p>
-      <p class="fine mono">#main · #(game)_play · #friends · #leaderboard · #settings</p>
-    </div>
-    <div class="card">
-      <div class="card-icon">3</div>
-      <h3>Chat</h3>
-      <p class="muted fine"><span class="mono">chat.html</span> — friends list and shared YourCodes. Share from Dashboard → Share to Chat.</p>
-      <p class="fine mono">#main · #chat · #friends</p>
-    </div>
-  </div>
-
   <div class="grid grid-2">
-    <div class="card">
-      <h2>Save</h2>
-      <p class="muted fine">Sign in → Link → paste a public URL. Auto-detect TikTok, Instagram, Threads, or YouTube. Save stores in your vault and can sync with Blob.</p>
-    </div>
-    <div class="card">
-      <h2>Library</h2>
-      <p class="muted fine">Filters: ALL / TIKTOK / INSTAGRAM / THREADS / YOUTUBE. Open any item for detail, play media, and share.</p>
-    </div>
-    <div class="card">
-      <h2>YourCode + Share to Chat</h2>
-      <p class="muted fine">Share creates a short code (Vercel / DuckDNS / Netlify). Then <strong>Share to Chat</strong> posts that code into your Chat thread on this device.</p>
-    </div>
-    <div class="card">
-      <h2>Cloud import</h2>
-      <p class="muted fine">Settings → Refresh cloud pulls Blob libraries tied to your Keepclip ID (automatic on login for mapped accounts).</p>
-    </div>
-    <div class="card">
-      <h2>Keepclip ID vs Admin</h2>
-      <p class="muted fine">Users: <span class="mono">start.html</span> → Dashboard / Games / Chat. Admin: <span class="mono">admin.html#lock</span> → <span class="mono">#dashboard</span> (separate Admin ID).</p>
-    </div>
-    <div class="card">
-      <h2>Discord</h2>
-      <p class="muted fine">Bot1 <span class="mono">/api/bot1</span> — <span class="mono">/keepclip share</span>. Bot2 <span class="mono">/api/bot2</span> — Stacker / roles. Full setup on the Discord page.</p>
-    </div>
+    <div class="card"><h2>Dashboard</h2><p class="muted fine">Saved, Link, Share. Routes #home #link #saved #settings.</p></div>
+    <div class="card"><h2>Games</h2><p class="muted fine">Board games vs bot, friends, leaderboard.</p></div>
+    <div class="card"><h2>Chat</h2><p class="muted fine">#main #chat #friends · Share to Chat from Dashboard.</p></div>
+    <div class="card"><h2>Cloud</h2><p class="muted fine">Refresh cloud / auto import on login for mapped IDs.</p></div>
   </div>
-
   <p class="footer">Keepclip V1.0.1 · Docs</p>
 </div>
 </body>
