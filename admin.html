@@ -7,68 +7,87 @@
 <link rel="stylesheet" href="/public/css/app.css"/>
 <script src="/public/js/session.js"></script>
 <script src="/public/js/app.js"></script>
+<script src="/public/js/bug-detector.js"></script>
+<style>
+.ai-log{display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto;margin:12px 0;padding:4px}
+.ai-bubble{padding:12px 14px;border-radius:16px;border:1px solid var(--line2);background:var(--cream);white-space:pre-wrap;word-break:break-word;font-size:.92rem;line-height:1.45}
+.ai-bubble.user{border-left:3px solid var(--orange)}
+.ai-bubble.bot{border-left:3px solid #2a7}
+.ai-meta{font-size:.72rem;color:var(--muted);margin-bottom:4px}
+</style>
 </head>
 <body class="dash-body">
 <div class="wrap dash">
   <header class="top glass">
-    <a class="brand" href="#dashboard"><span class="mark">K</span><span class="brand-text">Keepclip Admin</span></a>
+    <a class="brand" href="#dashboard"><span class="mark">K</span><span class="brand-text">Admin</span></a>
     <nav class="nav" id="adminNav">
       <a href="#lock" data-tab="lock">Lock</a>
       <a href="#dashboard" data-tab="dashboard">Dashboard</a>
+      <a href="#AI" data-tab="AI">AI</a>
     </nav>
   </header>
-  <p class="badge version-pill">Keepclip Admin ID · Separate from user</p>
+  <p class="badge version-pill">Admin only · #lock → #dashboard · #AI</p>
 
-  <!-- #lock — admin login only -->
   <section id="panel-lock" class="panel card glass hidden">
     <p class="eyebrow">Administration</p>
     <h1>Admin lock</h1>
-    <p class="muted">Sign in with <strong>Keepclip Admin ID</strong> (not user Keepclip ID).</p>
+    <p class="muted">Keepclip <strong>Admin ID</strong> only — not user Keepclip ID.</p>
     <form id="lockForm" class="link-form" style="margin-top:16px;max-width:420px">
-      <label class="fine">Admin username
-        <input name="user" class="input-lg" placeholder="keepclip-admin" autocomplete="username" required/>
-      </label>
-      <label class="fine">Admin password
-        <input name="password" type="password" class="input-lg" placeholder="••••••••" autocomplete="current-password" required minlength="6"/>
-      </label>
+      <input name="user" class="input-lg" placeholder="keepclip-admin" autocomplete="username" required/>
+      <input name="password" type="password" class="input-lg" placeholder="Admin password" autocomplete="current-password" required minlength="6"/>
       <p class="err hidden" id="lockErr"></p>
       <button class="btn btn-primary btn-lg" type="submit">Unlock admin</button>
     </form>
-    <p class="fine" style="margin-top:14px"><a class="link" href="/start.html#signin">User login → start.html</a></p>
+    <p class="fine" style="margin-top:14px"><a class="link" href="/start.html#signin">User login</a></p>
   </section>
 
-  <!-- #dashboard — admin home after unlock -->
   <section id="panel-dashboard" class="panel card glass hidden">
     <p class="eyebrow">Unlocked</p>
     <h1>Admin dashboard</h1>
-    <p class="muted">Signed in as Keepclip Admin ID</p>
     <p class="settings-name" id="adminName">…</p>
     <p class="fine mono" id="adminUser"></p>
     <div class="stat-grid" style="margin-top:16px">
       <div class="stat"><span class="stat-n" id="aStatUsers">—</span><span class="stat-l">Mapped IDs</span></div>
-      <div class="stat"><span class="stat-n" id="aStatBlob">—</span><span class="stat-l">Blob status</span></div>
+      <div class="stat"><span class="stat-n" id="aStatBugs">—</span><span class="stat-l">Bug reports</span></div>
     </div>
     <div class="row actions-row">
-      <button class="btn" type="button" id="btnRefreshBlob">Check Blob</button>
+      <a class="btn btn-primary" href="#AI">Open Admin AI</a>
+      <a class="btn" href="/bug-lab" target="_blank" rel="noopener">Bug Lab</a>
       <button class="btn" type="button" id="btnAdminLogout">Lock admin</button>
-      <a class="btn btn-ghost" href="/start.html">User site</a>
     </div>
     <p class="fine" id="adminMsg" style="margin-top:12px"></p>
-    <div id="adminInfo" class="share-box" style="margin-top:12px"></div>
+  </section>
+
+  <section id="panel-AI" class="panel card glass hidden">
+    <div class="panel-head">
+      <h2>Administrator AI</h2>
+      <a class="btn btn-sm" href="#dashboard">Dashboard</a>
+    </div>
+    <p class="muted fine">Monitors Bug Detector L2 and mapped users. Creators only (behind #lock).</p>
+    <div class="ai-log" id="aiLog"></div>
+    <form id="aiForm" class="link-form">
+      <input id="aiInput" class="input-lg" placeholder="Ask: summary · bugs · users · dashboard…" autocomplete="off" required/>
+      <button class="btn btn-primary" type="submit">Send</button>
+    </form>
+    <p class="err hidden" id="aiErr"></p>
+    <p class="fine" id="aiEngine"></p>
   </section>
 </div>
-
 <script>
 (function () {
+  var ADMIN_TOKEN_KEY = 'keepclip.admin.ai.token';
+
   function show(name) {
-    document.getElementById('panel-lock').classList.toggle('hidden', name !== 'lock');
-    document.getElementById('panel-dashboard').classList.toggle('hidden', name !== 'dashboard');
+    ['lock', 'dashboard', 'AI'].forEach(function (n) {
+      var el = document.getElementById('panel-' + n);
+      if (el) el.classList.toggle('hidden', n !== name);
+    });
     document.querySelectorAll('#adminNav [data-tab]').forEach(function (a) {
       a.classList.toggle('on', a.getAttribute('data-tab') === name);
     });
   }
 
-  function paintAdmin() {
+  function paintDash() {
     var a = KC.getAdmin();
     if (!a) return;
     document.getElementById('adminName').textContent = a.displayName || 'Admin';
@@ -76,23 +95,65 @@
     document.getElementById('aStatUsers').textContent = Object.keys(KC.EMAIL_TO_ID || {}).length;
   }
 
+  function requireAdmin() {
+    return !!KC.getAdmin();
+  }
+
   function route() {
     var h = (location.hash || '').replace(/^#/, '') || '';
-    var admin = KC.getAdmin();
-
-    if (!admin) {
+    if (h === 'ai') h = 'AI';
+    if (!requireAdmin()) {
       if (h !== 'lock') location.hash = 'lock';
       show('lock');
       return;
     }
-    // logged in admin
     if (h === 'lock') {
       location.hash = 'dashboard';
+      show('dashboard');
+      paintDash();
       return;
     }
-    if (h !== 'dashboard') location.hash = 'dashboard';
+    if (h === 'AI') {
+      show('AI');
+      return;
+    }
     show('dashboard');
-    paintAdmin();
+    paintDash();
+    // soft load bug count
+    refreshBugCount();
+  }
+
+  async function refreshBugCount() {
+    var token = sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
+    if (!token) return;
+    try {
+      var r = await fetch('/api/admin-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token },
+        body: JSON.stringify({ message: 'summary', adminToken: token }),
+      });
+      var j = await r.json();
+      if (j.ok && j.snapshot) {
+        document.getElementById('aStatBugs').textContent = j.snapshot.bugCount != null ? j.snapshot.bugCount : '—';
+      }
+    } catch (e) {}
+  }
+
+  function addBubble(role, text, meta) {
+    var log = document.getElementById('aiLog');
+    var div = document.createElement('div');
+    div.className = 'ai-bubble ' + (role === 'user' ? 'user' : 'bot');
+    if (meta) {
+      var m = document.createElement('div');
+      m.className = 'ai-meta';
+      m.textContent = meta;
+      div.appendChild(m);
+    }
+    var body = document.createElement('div');
+    body.textContent = text;
+    div.appendChild(body);
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
   }
 
   document.getElementById('lockForm').addEventListener('submit', function (e) {
@@ -100,43 +161,73 @@
     var err = document.getElementById('lockErr');
     err.classList.add('hidden');
     var fd = new FormData(e.target);
-    var r = KC.adminLogin(fd.get('user'), fd.get('password'));
+    var user = fd.get('user');
+    var password = fd.get('password');
+    var r = KC.adminLogin(user, password);
     if (!r.ok) {
       err.textContent = r.error || 'Unlock failed';
       err.classList.remove('hidden');
       return;
     }
+    // Token for Admin AI API = password (matches server ADMIN / Bug Lab secrets when set the same)
+    sessionStorage.setItem(ADMIN_TOKEN_KEY, String(password));
     location.hash = 'dashboard';
+    route();
   });
 
   document.getElementById('btnAdminLogout').addEventListener('click', function () {
     KC.adminLogout();
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
     location.hash = 'lock';
+    route();
   });
 
-  document.getElementById('btnRefreshBlob').addEventListener('click', async function () {
-    var msg = document.getElementById('adminMsg');
-    var box = document.getElementById('adminInfo');
-    msg.textContent = 'Checking…';
+  document.getElementById('aiForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!requireAdmin()) {
+      location.hash = 'lock';
+      route();
+      return;
+    }
+    var input = document.getElementById('aiInput');
+    var err = document.getElementById('aiErr');
+    err.classList.add('hidden');
+    var msg = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+    addBubble('user', msg, 'You');
+    var token = sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
     try {
-      var r = await fetch('/api/cloud?action=preserved');
+      var r = await fetch('/api/admin-ai', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Token': token,
+        },
+        body: JSON.stringify({ message: msg, adminToken: token }),
+      });
       var j = await r.json();
-      document.getElementById('aStatBlob').textContent = j.ok ? 'OK' : 'Err';
-      box.innerHTML =
-        '<p class="fine"><strong>Preserved Keepclip IDs</strong></p>' +
-        (j.accounts || []).map(function (a) {
-          return '<p class="fine mono">' + KCUI.esc(a.email) + '<br/>' + KCUI.esc(a.userId) + '</p>';
-        }).join('') ||
-        '<p class="fine">' + KCUI.esc(JSON.stringify(j.ids || [])) + '</p>';
-      msg.textContent = j.ok ? 'Blob reachable' : (j.error || 'Failed');
+      if (!j.ok) {
+        addBubble('bot', j.error || 'AI locked', 'Admin AI');
+        if (r.status === 401) {
+          err.textContent = 'AI token rejected — lock out and unlock again with the admin password that matches Vercel ADMIN_AI_SECRET or BUG_LAB_SECRET.';
+          err.classList.remove('hidden');
+        }
+        return;
+      }
+      addBubble('bot', j.reply || '…', 'Admin AI · ' + (j.engine || 'rules'));
+      document.getElementById('aiEngine').textContent =
+        'Engine: ' + (j.engine || '—') + (j.snapshot ? ' · bugs ' + j.snapshot.bugCount : '');
+      if (j.snapshot && j.snapshot.bugCount != null) {
+        document.getElementById('aStatBugs').textContent = j.snapshot.bugCount;
+      }
     } catch (ex) {
-      msg.textContent = String(ex.message || ex);
-      document.getElementById('aStatBlob').textContent = 'Err';
+      addBubble('bot', String(ex.message || ex), 'Error');
     }
   });
 
   window.addEventListener('hashchange', route);
-  if (!location.hash) location.hash = KC.getAdmin() ? 'dashboard' : 'lock';
+  if (!location.hash) location.hash = requireAdmin() ? 'dashboard' : 'lock';
   route();
 })();
 </script>
