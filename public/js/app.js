@@ -1,11 +1,11 @@
-/** Shared UI helpers — Keepclip V1.0.0 */
+/** Shared UI helpers — Keepclip V1.0.1 */
 (function (global) {
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $all(sel, root) { return [...(root || document).querySelectorAll(sel)]; }
 
   function detectPlatform(url) {
     const u = String(url || '').toLowerCase();
-    if (/tiktok\.com|vm\.tiktok\.com/.test(u)) return 'tiktok';
+    if (/tiktok\.com|vm\.tiktok\.com|vt\.tiktok\.com/.test(u)) return 'tiktok';
     if (/instagram\.com|instagr\.am/.test(u)) return 'instagram';
     if (/threads\.(net|com)/.test(u)) return 'threads';
     if (/youtube\.com|youtu\.be/.test(u)) return 'youtube';
@@ -27,9 +27,22 @@
     });
   }
 
+  /** Fix: stop audio/video when leaving a panel (e.g. play + close → still on #home). */
+  function stopAllMedia(root) {
+    const scope = root || document;
+    $all('video, audio', scope).forEach(function (el) {
+      try {
+        el.pause();
+        el.removeAttribute('src');
+        el.load();
+      } catch (e) {}
+    });
+  }
+
   function guardAuth() {
     if (!global.KC.getUser()) {
-      location.replace('/start.html#signin');
+      const next = location.pathname + (location.hash || '');
+      location.replace('/start.html#signin?next=' + encodeURIComponent(next));
       return false;
     }
     return true;
@@ -81,7 +94,7 @@
     const images = Array.isArray(it.images) ? it.images : [];
     if (play) {
       return (
-        '<video class="preview-media" controls playsinline preload="metadata"' +
+        '<video class="preview-media kc-media" controls playsinline preload="metadata"' +
         (thumb ? ' poster="' + esc(thumb) + '"' : '') +
         ' src="' + esc(play) + '"></video>'
       );
@@ -114,39 +127,61 @@
             : it.playUrl
               ? '<div class="thumb has-video">▶</div>'
               : '<div class="thumb"></div>';
-          // exact route: #saved_view_tiktok?id=
-          const viewHash =
-            '#saved_view_' + plat + '?id=' + encodeURIComponent(it.id);
+          const viewHash = '#saved_view_' + plat + '?id=' + encodeURIComponent(it.id);
           return (
             '<li class="saved-card">' +
-            '<a class="saved-thumb" href="' +
-            viewHash +
-            '">' +
-            thumb +
-            '</a>' +
+            '<a class="saved-thumb" href="' + viewHash + '">' + thumb + '</a>' +
             '<div class="saved-body">' +
-            '<div class="saved-title"><strong>' +
-            esc(it.title || plat || 'Clip') +
-            '</strong></div>' +
-            '<div class="fine">' +
-            platformBadge(plat) +
-            (it.playUrl ? ' · video' : '') +
+            '<div class="saved-title"><strong>' + esc(it.title || plat || 'Clip') + '</strong></div>' +
+            '<div class="fine">' + platformBadge(plat) + (it.playUrl ? ' · video' : '') + '</div>' +
+            '<div class="fine">' + esc(it.author || '') + '</div>' +
             '</div>' +
-            '<div class="fine">' +
-            esc(it.author || '') +
-            '</div>' +
-            '</div>' +
-            '<div class="actions row"><a class="btn btn-sm" href="' +
-            viewHash +
-            '">Open</a></div></li>'
+            '<div class="actions row"><a class="btn btn-sm" href="' + viewHash + '">Open</a></div></li>'
           );
         })
         .join('') +
       '</ul>';
   }
 
+  /** Local chat/share stubs (device) for Share → Chat */
+  const CHAT_KEY = 'keepclip.chat.v1';
+  function loadChat() {
+    try {
+      return JSON.parse(localStorage.getItem(CHAT_KEY) || '{"threads":[],"friends":[]}');
+    } catch (e) {
+      return { threads: [], friends: [] };
+    }
+  }
+  function saveChat(data) {
+    localStorage.setItem(CHAT_KEY, JSON.stringify(data));
+  }
+  function shareToChat(payload) {
+    const data = loadChat();
+    const msg = {
+      id: 'm_' + Date.now().toString(36),
+      type: 'share',
+      code: payload.code || '',
+      url: payload.url || '',
+      title: payload.title || 'Clip',
+      platform: payload.platform || '',
+      at: new Date().toISOString(),
+      from: (global.KC && KC.getUser() && KC.getUser().displayName) || 'You',
+    };
+    data.threads = data.threads || [];
+    let main = data.threads.find(function (t) { return t.id === 'main'; });
+    if (!main) {
+      main = { id: 'main', title: 'My shares', messages: [] };
+      data.threads.unshift(main);
+    }
+    main.messages = main.messages || [];
+    main.messages.unshift(msg);
+    saveChat(data);
+    return { ok: true, msg: msg };
+  }
+
   global.KCUI = {
-    $, $all, detectPlatform, hashRoute, setActiveTabs, guardAuth,
+    $, $all, detectPlatform, hashRoute, setActiveTabs, guardAuth, stopAllMedia,
     fetchMedia, createShare, dualShare, esc, platformBadge, renderSavedList, mediaBlock,
+    loadChat, saveChat, shareToChat,
   };
 })(window);
