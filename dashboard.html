@@ -10,388 +10,111 @@
 </head>
 <body class="dash-body">
 <div class="wrap dash">
-  <header class="top glass">
-    <a class="brand" href="#home"><span class="mark">K</span><span class="brand-text">Keepclip</span></a>
-    <nav class="nav" id="mainNav">
-      <a href="#home" data-tab="home">Home</a>
-      <a href="#link" data-tab="link">Link</a>
-      <a href="#saved" data-tab="saved">Saved</a>
-      <a href="#settings" data-tab="settings">Settings</a>
-    </nav>
-  </header>
-
-  <p class="badge version-pill">V1.0.0 · Keepclip ID · User</p>
-
-  <section id="panel-home" class="panel card glass hidden" data-route="home">
-    <div class="hero">
-      <p class="eyebrow">Welcome back</p>
-      <h1>Hello, <span id="homeName">…</span></h1>
-      <p class="muted">Paste any public TikTok, Instagram, Threads, or YouTube link. Platform is detected automatically — no picker.</p>
-      <div class="row actions-row">
-        <a class="btn btn-primary btn-lg" href="#link">Paste a link</a>
-        <a class="btn btn-lg" href="#saved">Open library</a>
-      </div>
-    </div>
-    <div class="stat-grid" id="homeStats">
-      <div class="stat"><span class="stat-n" id="statAll">0</span><span class="stat-l">All</span></div>
-      <div class="stat"><span class="stat-n" id="statTt">0</span><span class="stat-l">TikTok</span></div>
-      <div class="stat"><span class="stat-n" id="statIg">0</span><span class="stat-l">Instagram</span></div>
-      <div class="stat"><span class="stat-n" id="statTh">0</span><span class="stat-l">Threads</span></div>
-      <div class="stat"><span class="stat-n" id="statYt">0</span><span class="stat-l">YouTube</span></div>
-    </div>
-  </section>
-
-  <section id="panel-link" class="panel card glass hidden" data-route="link">
-    <h2>Paste a public link</h2>
-    <p class="muted fine">Auto platform detection · TikTok · Instagram · Threads · YouTube</p>
-    <form id="linkForm" class="link-form">
-      <input name="url" class="input-lg" placeholder="https://www.tiktok.com/… or Instagram / Threads / YouTube" required autocomplete="off"/>
-      <button class="btn btn-primary btn-lg" type="submit">Fetch</button>
-    </form>
-    <p class="err hidden" id="linkErr"></p>
-    <div class="plat-hints">
-      <span class="chip">TikTok</span>
-      <span class="chip">Instagram</span>
-      <span class="chip">Threads</span>
-      <span class="chip">YouTube</span>
-    </div>
-  </section>
-
-  <section id="panel-link_view" class="panel card glass hidden" data-route="link_view">
-    <div class="panel-head">
-      <h2>Preview</h2>
-      <span class="plat-tag" id="viewPlatform">…</span>
-    </div>
-    <div id="preview" class="media-stage"></div>
-    <div class="row actions-row">
-      <button class="btn btn-primary" id="btnSave" type="button">Save to cloud</button>
-      <a class="btn" href="#link">Back to link</a>
-      <a class="btn btn-ghost" href="#saved">Library</a>
-    </div>
-    <p class="ok hidden" id="saveMsg"></p>
-  </section>
-
-  <section id="panel-saved" class="panel card glass hidden" data-route="saved">
-    <div class="panel-head">
-      <h2>Library</h2>
-      <span class="fine" id="savedCount"></span>
-    </div>
-    <div class="filters" id="savedFilters" role="tablist">
-      <a href="#saved" data-filter="all" class="filter on">ALL</a>
-      <a href="#saved" data-filter="tiktok" class="filter">TIKTOK</a>
-      <a href="#saved" data-filter="instagram" class="filter">INSTAGRAM</a>
-      <a href="#saved" data-filter="threads" class="filter">THREADS</a>
-      <a href="#saved" data-filter="youtube" class="filter">YOUTUBE</a>
-    </div>
-    <div id="savedList" class="saved-grid"></div>
-  </section>
-
-  <section id="panel-saved_view" class="panel card glass hidden" data-route="saved_view">
-    <div class="panel-head">
-      <h2>Saved</h2>
-      <span class="plat-tag" id="svPlatform">…</span>
-    </div>
-    <div id="savedDetail" class="media-stage"></div>
-    <div class="row actions-row">
-      <button class="btn btn-primary" id="btnShare" type="button">Share · YourCode</button>
-      <a class="btn" id="backSaved" href="#saved">Back to library</a>
-    </div>
-    <div id="shareBox" class="share-box hidden"></div>
-  </section>
-
-  <section id="panel-settings" class="panel card glass hidden" data-route="settings">
-    <h2>Settings</h2>
-    <div class="settings-block">
-      <p class="fine">Keepclip ID · Signed in as</p>
-      <p class="settings-name" id="setName">…</p>
-      <p class="fine mono" id="setEmail"></p>
-    </div>
-
-    <div class="share-box" style="margin-bottom:14px">
-      <h3 style="margin:0 0 8px;font-size:1rem">Change password</h3>
-      <p class="fine">For this Keepclip ID on this device.</p>
-      <form id="userPwForm" class="link-form" style="margin-top:10px">
-        <input name="password" type="password" class="input-lg" placeholder="New password (6+)" required minlength="6" autocomplete="new-password"/>
-        <input name="confirm" type="password" class="input-lg" placeholder="Confirm password" required minlength="6" autocomplete="new-password"/>
-        <p class="err hidden" id="pwErr"></p>
-        <p class="ok hidden" id="pwOk"></p>
-        <button class="btn btn-primary" type="submit">Save password</button>
-      </form>
-    </div>
-
-    <div class="row actions-row wrap">
-      <button class="btn btn-primary" id="btnImportCloud" type="button">Refresh cloud library</button>
-      <button class="btn" id="btnLogout" type="button">Log out</button>
-      <a class="btn btn-ghost" href="/docs.html">Docs</a>
-      <a class="btn btn-ghost" href="/discord.html">Discord</a>
-    </div>
-    <p class="fine" id="importMsg"></p>
-  </section>
+<header class="top glass">
+<a class="brand" href="#home"><span class="mark">K</span><span class="brand-text">Keepclip</span></a>
+<nav class="nav" id="mainNav">
+<a href="#home" data-tab="home">Home</a>
+<a href="#link" data-tab="link">Link</a>
+<a href="#saved" data-tab="saved">Saved</a>
+<a href="#settings" data-tab="settings">Settings</a>
+</nav>
+</header>
+<p class="badge version-pill">V1.0.1 · Dashboard = Saved &amp; Share</p>
+<section id="panel-home" class="panel card glass hidden">
+<p class="eyebrow">Dashboard</p>
+<h1>Hello, <span id="homeName">…</span></h1>
+<p class="muted">Saved &amp; Share only. Games and Chat are separate apps.</p>
+<div class="row actions-row">
+<a class="btn btn-primary" href="#link">Paste link</a>
+<a class="btn" href="#saved">Library</a>
+<a class="btn btn-ghost" href="/games.html#main">Games</a>
+<a class="btn btn-ghost" href="/chat.html#main">Chat</a>
 </div>
-
+<div class="share-box" style="margin-top:14px">
+<p class="fine"><strong>V1.0.1 announcements</strong></p>
+<p class="fine">· Dashboard — Saved, Link, Share.</p>
+<p class="fine">· Games — more games, bot &amp; friends, leaderboard.</p>
+<p class="fine">· Chat — friends &amp; messages; Share to Chat from Share popup.</p>
+<p class="fine">· Fixed: video stops when leaving a clip (no leak to #home).</p>
+</div>
+<div class="stat-grid" style="margin-top:14px">
+<div class="stat"><span class="stat-n" id="statAll">0</span><span class="stat-l">All</span></div>
+<div class="stat"><span class="stat-n" id="statTt">0</span><span class="stat-l">TikTok</span></div>
+<div class="stat"><span class="stat-n" id="statIg">0</span><span class="stat-l">Instagram</span></div>
+<div class="stat"><span class="stat-n" id="statTh">0</span><span class="stat-l">Threads</span></div>
+<div class="stat"><span class="stat-n" id="statYt">0</span><span class="stat-l">YouTube</span></div>
+</div>
+</section>
+<section id="panel-link" class="panel card glass hidden">
+<h2>Paste a public link</h2>
+<form id="linkForm" class="link-form">
+<input name="url" class="input-lg" placeholder="https://…" required/>
+<button class="btn btn-primary btn-lg" type="submit">Fetch</button>
+</form>
+<p class="err hidden" id="linkErr"></p>
+</section>
+<section id="panel-link_view" class="panel card glass hidden">
+<div class="panel-head"><h2>Preview</h2><span class="plat-tag" id="viewPlatform">…</span></div>
+<div id="preview" class="media-stage"></div>
+<div class="row actions-row">
+<button class="btn btn-primary" id="btnSave" type="button">Save to cloud</button>
+<a class="btn" href="#link">Back</a>
+</div>
+<p class="ok hidden" id="saveMsg"></p>
+</section>
+<section id="panel-saved" class="panel card glass hidden">
+<div class="panel-head"><h2>Library</h2><span class="fine" id="savedCount"></span></div>
+<div class="filters" id="savedFilters">
+<a href="#saved" data-filter="all" class="filter on">ALL</a>
+<a href="#saved" data-filter="tiktok" class="filter">TIKTOK</a>
+<a href="#saved" data-filter="instagram" class="filter">INSTAGRAM</a>
+<a href="#saved" data-filter="threads" class="filter">THREADS</a>
+<a href="#saved" data-filter="youtube" class="filter">YOUTUBE</a>
+</div>
+<div id="savedList"></div>
+</section>
+<section id="panel-saved_view" class="panel card glass hidden">
+<div class="panel-head"><h2>Saved</h2><span class="plat-tag" id="svPlatform">…</span></div>
+<div id="savedDetail" class="media-stage"></div>
+<div class="row actions-row">
+<button class="btn btn-primary" id="btnShare" type="button">Share · YourCode</button>
+<a class="btn" href="#saved">Back</a>
+</div>
+<div id="shareBox" class="share-box hidden"></div>
+</section>
+<section id="panel-settings" class="panel card glass hidden">
+<h2>Settings</h2>
+<p class="settings-name" id="setName">…</p>
+<p class="fine mono" id="setEmail"></p>
+<div class="row actions-row wrap" style="margin-top:12px">
+<button class="btn btn-primary" id="btnImportCloud" type="button">Refresh cloud</button>
+<a class="btn" href="/chat.html#main">Chat</a>
+<a class="btn" href="/games.html#main">Games</a>
+<button class="btn" id="btnLogout" type="button">Log out</button>
+</div>
+<p class="fine" id="importMsg"></p>
+</section>
+</div>
 <script>
-(function () {
-  if (!KCUI.guardAuth()) return;
-
-  var PLATS = ['tiktok', 'instagram', 'threads', 'youtube', 'web'];
-  var preview = null;
-  var currentSaved = null;
-  var savedFilter = 'all';
-
-  function parseHash() {
-    var raw = (location.hash || '#home').replace(/^#/, '') || 'home';
-    var parts = raw.split('?');
-    var path = parts[0];
-    var params = new URLSearchParams(parts[1] || '');
-    var id = params.get('id');
-    var filter = params.get('filter');
-    if (path === 'saved' && filter) savedFilter = filter;
-
-    var base = path;
-    var platform = null;
-    if (path.indexOf('link_view_') === 0) {
-      base = 'link_view';
-      platform = path.slice('link_view_'.length) || 'web';
-    } else if (path.indexOf('saved_view_') === 0) {
-      base = 'saved_view';
-      platform = path.slice('saved_view_'.length) || 'web';
-    } else if (path === 'link_view') {
-      base = 'link_view';
-      platform = (preview && preview.platform) || 'web';
-    } else if (path === 'saved_view') {
-      base = 'saved_view';
-      platform = (currentSaved && currentSaved.platform) || 'web';
-    }
-    return { path: path, base: base, platform: platform, id: id, filter: filter };
-  }
-
-  function show(base) {
-    ['home', 'link', 'link_view', 'saved', 'saved_view', 'settings'].forEach(function (n) {
-      var el = document.getElementById('panel-' + n);
-      if (el) el.classList.toggle('hidden', n !== base);
-    });
-    document.querySelectorAll('#mainNav [data-tab]').forEach(function (a) {
-      var t = a.getAttribute('data-tab');
-      var on = t === base || (base === 'link_view' && t === 'link') || (base === 'saved_view' && t === 'saved');
-      a.classList.toggle('on', on);
-    });
-  }
-
-  function updateStats() {
-    var all = KC.listItems() || [];
-    document.getElementById('statAll').textContent = all.length;
-    document.getElementById('statTt').textContent = all.filter(function (x) { return x.platform === 'tiktok'; }).length;
-    document.getElementById('statIg').textContent = all.filter(function (x) { return x.platform === 'instagram'; }).length;
-    document.getElementById('statTh').textContent = all.filter(function (x) { return x.platform === 'threads'; }).length;
-    document.getElementById('statYt').textContent = all.filter(function (x) { return x.platform === 'youtube'; }).length;
-  }
-
-  function route() {
-    var h = parseHash();
-    var u = KC.getUser();
-    if (u) {
-      document.getElementById('homeName').textContent = u.displayName || 'User';
-      document.getElementById('setName').textContent = u.displayName || 'User';
-      document.getElementById('setEmail').textContent = u.email || '';
-    }
-
-    if (h.base === 'home') { show('home'); updateStats(); return; }
-    if (h.base === 'link') { show('link'); return; }
-    if (h.base === 'link_view') {
-      show('link_view');
-      var plat = h.platform || (preview && preview.platform) || 'web';
-      document.getElementById('viewPlatform').textContent = plat;
-      document.getElementById('viewPlatform').className = 'plat-tag plat-' + plat;
-      if (preview) renderPreview(preview);
-      return;
-    }
-    if (h.base === 'saved') { show('saved'); if (h.filter) savedFilter = h.filter; paintSaved(); return; }
-    if (h.base === 'saved_view') {
-      show('saved_view');
-      var splat = h.platform || 'web';
-      document.getElementById('svPlatform').textContent = splat;
-      document.getElementById('svPlatform').className = 'plat-tag plat-' + splat;
-      var item = h.id ? KC.getItem(h.id) : currentSaved;
-      currentSaved = item;
-      renderSavedDetail(item);
-      return;
-    }
-    if (h.base === 'settings') { show('settings'); return; }
-    location.hash = 'home';
-  }
-
-  function renderPreview(data) {
-    var el = document.getElementById('preview');
-    if (!data || data.ok === false) {
-      el.innerHTML = '<p class="err">' + KCUI.esc((data && data.error) || 'No preview') + '</p>';
-      return;
-    }
-    el.innerHTML =
-      '<div class="media-meta">' + KCUI.platformBadge(data.platform) +
-      '<h3>' + KCUI.esc(data.title || 'Clip') + '</h3>' +
-      '<p class="fine">' + KCUI.esc(data.author || '') + '</p></div>' +
-      (KCUI.mediaBlock ? KCUI.mediaBlock(data) : '') +
-      '<p class="fine mono break">' + KCUI.esc(data.url || '') + '</p>';
-  }
-
-  function renderSavedDetail(item) {
-    var el = document.getElementById('savedDetail');
-    var box = document.getElementById('shareBox');
-    box.classList.add('hidden');
-    if (!item) { el.innerHTML = '<p class="err">Item not found</p>'; return; }
-    el.innerHTML =
-      '<div class="media-meta">' + KCUI.platformBadge(item.platform) +
-      '<h3>' + KCUI.esc(item.title || 'Clip') + '</h3>' +
-      '<p class="fine">' + KCUI.esc(item.author || '') + '</p></div>' +
-      (KCUI.mediaBlock ? KCUI.mediaBlock(item) : '') +
-      '<p class="fine mono break">' + KCUI.esc(item.url || '') + '</p>' +
-      (item.playUrl ? '<p class="fine"><a class="link" href="' + KCUI.esc(item.playUrl) + '" target="_blank" rel="noopener">Open video file</a></p>' : '') +
-      (item.thumb ? '<p class="fine"><a class="link" href="' + KCUI.esc(item.thumb) + '" target="_blank" rel="noopener">Open cover</a></p>' : '') +
-      (item.yourCode ? '<p class="fine">YourCode: <span class="mono">' + KCUI.esc(item.yourCode) + '</span></p>' : '');
-  }
-
-  function paintSaved() {
-    document.querySelectorAll('#savedFilters [data-filter]').forEach(function (a) {
-      a.classList.toggle('on', a.getAttribute('data-filter') === savedFilter);
-    });
-    var items = KC.listItems(savedFilter === 'all' ? null : savedFilter);
-    document.getElementById('savedCount').textContent = items.length + ' item' + (items.length === 1 ? '' : 's');
-    KCUI.renderSavedList(document.getElementById('savedList'), items);
-  }
-
-  document.getElementById('linkForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    var err = document.getElementById('linkErr');
-    err.classList.add('hidden');
-    var url = new FormData(e.target).get('url');
-    var detected = KCUI.detectPlatform(url);
-    try {
-      var data = await KCUI.fetchMedia(url);
-      if (!data.ok) {
-        err.textContent = data.error || 'Fetch failed';
-        err.classList.remove('hidden');
-        return;
-      }
-      if (!data.platform || data.platform === 'web') data.platform = detected;
-      preview = data;
-      var p = data.platform || 'web';
-      if (PLATS.indexOf(p) < 0) p = 'web';
-      location.hash = 'link_view_' + p;
-    } catch (ex) {
-      err.textContent = String(ex.message || ex);
-      err.classList.remove('hidden');
-    }
-  });
-
-  document.getElementById('btnSave').addEventListener('click', function () {
-    if (!preview) return;
-    var r = KC.saveItem(preview);
-    var msg = document.getElementById('saveMsg');
-    msg.textContent = r.existed ? 'Already in library' : 'Saved to cloud';
-    msg.classList.remove('hidden');
-    updateStats();
-  });
-
-  document.getElementById('btnShare').addEventListener('click', async function () {
-    if (!currentSaved) return;
-    var box = document.getElementById('shareBox');
-    var user = KC.getUser();
-    var j = await KCUI.createShare({
-      url: currentSaved.url,
-      platform: currentSaved.platform,
-      title: currentSaved.title,
-      author: currentSaved.author,
-      thumb: currentSaved.thumb,
-      mediaType: currentSaved.mediaType,
-      playUrl: currentSaved.playUrl,
-      userId: user && user.id,
-    });
-    if (!j.ok) {
-      box.innerHTML = '<p class="err">' + KCUI.esc(j.error || 'Share failed') + '</p>';
-      box.classList.remove('hidden');
-      return;
-    }
-    KC.updateItem(currentSaved.id, { yourCode: j.yourCode || j.code, shareCode: j.code });
-    currentSaved = KC.getItem(currentSaved.id);
-    var urls = j.urls || KCUI.dualShare(j.code);
-    box.innerHTML =
-      '<p class="ok">YourCode: <strong class="mono">' + KCUI.esc(j.yourCode || j.code) + '</strong></p>' +
-      '<p class="fine"><a class="link" href="' + KCUI.esc(urls.current || urls.vercel) + '" target="_blank">Open share</a></p>' +
-      '<p class="fine mono break">Vercel · ' + KCUI.esc(urls.vercel || '') + '</p>' +
-      '<p class="fine mono break">DuckDNS · ' + KCUI.esc(urls.duckdns || '') + '</p>' +
-      '<p class="fine mono break">Netlify · ' + KCUI.esc(urls.netlify || '') + '</p>';
-    box.classList.remove('hidden');
-  });
-
-  document.getElementById('savedFilters').addEventListener('click', function (e) {
-    var a = e.target.closest('[data-filter]');
-    if (!a) return;
-    e.preventDefault();
-    savedFilter = a.getAttribute('data-filter') || 'all';
-    if (location.hash.replace(/^#/, '').split('?')[0] !== 'saved') location.hash = 'saved';
-    else paintSaved();
-  });
-
-  document.getElementById('userPwForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var err = document.getElementById('pwErr');
-    var ok = document.getElementById('pwOk');
-    err.classList.add('hidden');
-    ok.classList.add('hidden');
-    var fd = new FormData(e.target);
-    var pw = String(fd.get('password') || '');
-    var cf = String(fd.get('confirm') || '');
-    if (pw !== cf) {
-      err.textContent = 'Passwords do not match';
-      err.classList.remove('hidden');
-      return;
-    }
-    var u = KC.getUser();
-    if (!u || !u.email) {
-      err.textContent = 'Not signed in';
-      err.classList.remove('hidden');
-      return;
-    }
-    var r = KC.setPassword(u.email, pw);
-    if (!r.ok) {
-      err.textContent = r.error || 'Failed';
-      err.classList.remove('hidden');
-      return;
-    }
-    ok.textContent = 'Password updated';
-    ok.classList.remove('hidden');
-    e.target.reset();
-  });
-
-  var btnImp = document.getElementById('btnImportCloud');
-  if (btnImp) btnImp.addEventListener('click', async function () {
-    var msg = document.getElementById('importMsg');
-    if (msg) msg.textContent = 'Refreshing from Blob…';
-    var uid = (KC.getUser() && KC.getUser().id) || (KC.PRESERVED_IDS && KC.PRESERVED_IDS[1]);
-    var r = await KC.importCloud(uid);
-    if (msg) {
-      if (!r.ok) msg.textContent = 'Refresh failed: ' + (r.error || '');
-      else msg.textContent = 'Synced ' + (r.added || 0) + ' new · ' + (r.total || 0) + ' total';
-    }
-    if (r.ok) { updateStats(); location.hash = 'saved'; }
-  });
-
-  document.getElementById('btnLogout').addEventListener('click', function () {
-    KC.logout();
-    location.replace('/start.html#signin');
-  });
-
-  window.addEventListener('hashchange', route);
-  if (!location.hash || location.hash === '#') location.hash = 'home';
-  route();
-
-  (async function autoCloud() {
-    try {
-      if (!KC.autoTransferAfterAuth) return;
-      var r = await KC.autoTransferAfterAuth();
-      if (r && r.ok) { updateStats(); try { route(); } catch (e) {} }
-    } catch (e) { console.warn('auto cloud', e); }
-  })();
+(function(){
+if(!KCUI.guardAuth())return;
+var preview=null,currentSaved=null,savedFilter='all',lastShare=null;
+function parseHash(){var raw=(location.hash||'#home').replace(/^#/,'')||'home';var parts=raw.split('?');var path=parts[0];var params=new URLSearchParams(parts[1]||'');var base=path,platform=null;if(path.indexOf('link_view_')===0){base='link_view';platform=path.slice(10)||'web';}else if(path.indexOf('saved_view_')===0){base='saved_view';platform=path.slice(11)||'web';}return{base:base,platform:platform,id:params.get('id'),filter:params.get('filter')};}
+function show(base){if(KCUI.stopAllMedia)KCUI.stopAllMedia(document);['home','link','link_view','saved','saved_view','settings'].forEach(function(n){var el=document.getElementById('panel-'+n);if(el)el.classList.toggle('hidden',n!==base);});document.querySelectorAll('#mainNav [data-tab]').forEach(function(a){var t=a.getAttribute('data-tab');a.classList.toggle('on',t===base||(base==='link_view'&&t==='link')||(base==='saved_view'&&t==='saved'));});}
+function updateStats(){var all=KC.listItems()||[];document.getElementById('statAll').textContent=all.length;document.getElementById('statTt').textContent=all.filter(function(x){return x.platform==='tiktok';}).length;document.getElementById('statIg').textContent=all.filter(function(x){return x.platform==='instagram';}).length;document.getElementById('statTh').textContent=all.filter(function(x){return x.platform==='threads';}).length;document.getElementById('statYt').textContent=all.filter(function(x){return x.platform==='youtube';}).length;}
+function route(){var h=parseHash();var u=KC.getUser();if(u){document.getElementById('homeName').textContent=u.displayName||'User';document.getElementById('setName').textContent=u.displayName||'User';document.getElementById('setEmail').textContent=u.email||'';}if(h.base==='home'){show('home');updateStats();return;}if(h.base==='link'){show('link');return;}if(h.base==='link_view'){show('link_view');document.getElementById('viewPlatform').textContent=h.platform||'web';document.getElementById('viewPlatform').className='plat-tag plat-'+(h.platform||'web');if(preview)renderPreview(preview);return;}if(h.base==='saved'){show('saved');if(h.filter)savedFilter=h.filter;paintSaved();return;}if(h.base==='saved_view'){show('saved_view');document.getElementById('svPlatform').textContent=h.platform||'web';document.getElementById('svPlatform').className='plat-tag plat-'+(h.platform||'web');currentSaved=h.id?KC.getItem(h.id):currentSaved;renderSavedDetail(currentSaved);return;}if(h.base==='settings'){show('settings');return;}location.hash='home';}
+function renderPreview(data){var el=document.getElementById('preview');if(!data||data.ok===false){el.innerHTML='<p class="err">'+KCUI.esc((data&&data.error)||'No preview')+'</p>';return;}el.innerHTML='<div class="media-meta">'+KCUI.platformBadge(data.platform)+'<h3>'+KCUI.esc(data.title||'Clip')+'</h3><p class="fine">'+KCUI.esc(data.author||'')+'</p></div>'+(KCUI.mediaBlock?KCUI.mediaBlock(data):'')+'<p class="fine mono break">'+KCUI.esc(data.url||'')+'</p>';}
+function renderSavedDetail(item){var el=document.getElementById('savedDetail');document.getElementById('shareBox').classList.add('hidden');lastShare=null;if(!item){el.innerHTML='<p class="err">Item not found</p>';return;}el.innerHTML='<div class="media-meta">'+KCUI.platformBadge(item.platform)+'<h3>'+KCUI.esc(item.title||'Clip')+'</h3><p class="fine">'+KCUI.esc(item.author||'')+'</p></div>'+(KCUI.mediaBlock?KCUI.mediaBlock(item):'')+'<p class="fine mono break">'+KCUI.esc(item.url||'')+'</p>';}
+function paintSaved(){document.querySelectorAll('#savedFilters [data-filter]').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-filter')===savedFilter);});var items=KC.listItems(savedFilter==='all'?null:savedFilter);document.getElementById('savedCount').textContent=items.length+' items';KCUI.renderSavedList(document.getElementById('savedList'),items);}
+document.getElementById('linkForm').addEventListener('submit',async function(e){e.preventDefault();var err=document.getElementById('linkErr');err.classList.add('hidden');var url=new FormData(e.target).get('url');var detected=KCUI.detectPlatform(url);try{var data=await KCUI.fetchMedia(url);if(!data.ok&&!data.thumb&&!data.playUrl){err.textContent=data.error||'Fetch failed';err.classList.remove('hidden');return;}if(!data.platform||data.platform==='web')data.platform=detected;preview=data;location.hash='link_view_'+(data.platform||'web');}catch(ex){err.textContent=String(ex.message||ex);err.classList.remove('hidden');}});
+document.getElementById('btnSave').addEventListener('click',function(){if(!preview)return;var r=KC.saveItem(preview);var msg=document.getElementById('saveMsg');msg.textContent=r.existed?'Already saved':'Saved';msg.classList.remove('hidden');updateStats();});
+document.getElementById('btnShare').addEventListener('click',async function(){if(!currentSaved)return;var box=document.getElementById('shareBox');var user=KC.getUser();var j=await KCUI.createShare({url:currentSaved.url,platform:currentSaved.platform,title:currentSaved.title,author:currentSaved.author,thumb:currentSaved.thumb,mediaType:currentSaved.mediaType,playUrl:currentSaved.playUrl,userId:user&&user.id});if(!j.ok){box.innerHTML='<p class="err">'+KCUI.esc(j.error||'Share failed')+'</p>';box.classList.remove('hidden');return;}var code=j.yourCode||j.code;KC.updateItem(currentSaved.id,{yourCode:code,shareCode:j.code});currentSaved=KC.getItem(currentSaved.id);var urls=j.urls||KCUI.dualShare(j.code);lastShare={code:code,url:urls.current||urls.vercel,title:currentSaved.title,platform:currentSaved.platform};box.innerHTML='<p class="ok">YourCode: <strong class="mono">'+KCUI.esc(code)+'</strong></p><p class="fine"><a class="link" href="'+KCUI.esc(urls.current||urls.vercel)+'" target="_blank">Open share</a></p><div class="row" style="margin-top:10px"><button type="button" class="btn btn-primary" id="btnShareChat">Share to Chat</button><a class="btn" href="/chat.html#chat">Open Chat</a></div><p class="ok hidden" id="shareChatOk">Sent to Chat</p>';box.classList.remove('hidden');document.getElementById('btnShareChat').addEventListener('click',function(){if(!lastShare)return;KCUI.shareToChat(lastShare);document.getElementById('shareChatOk').classList.remove('hidden');});});
+document.getElementById('savedFilters').addEventListener('click',function(e){var a=e.target.closest('[data-filter]');if(!a)return;e.preventDefault();savedFilter=a.getAttribute('data-filter')||'all';if((location.hash||'').indexOf('saved')<0)location.hash='saved';else paintSaved();});
+document.getElementById('btnImportCloud').addEventListener('click',async function(){var msg=document.getElementById('importMsg');msg.textContent='Refreshing…';var r=await KC.importCloud();msg.textContent=r.ok?('Synced '+(r.total||0)):(r.error||'Failed');if(r.ok){updateStats();location.hash='saved';}});
+document.getElementById('btnLogout').addEventListener('click',function(){if(KCUI.stopAllMedia)KCUI.stopAllMedia();KC.logout();location.replace('/start.html#signin');});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&KCUI.stopAllMedia)KCUI.stopAllMedia();});
+window.addEventListener('hashchange',route);if(!location.hash)location.hash='home';route();
+(async function(){try{if(KC.autoTransferAfterAuth){var r=await KC.autoTransferAfterAuth();if(r&&r.ok)updateStats();}}catch(e){}})();
 })();
 </script>
 </body>
