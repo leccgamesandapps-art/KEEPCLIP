@@ -26,14 +26,15 @@
       <a href="#AI" data-tab="AI">AI</a>
     </nav>
   </header>
-  <p class="badge version-pill">Admin only · #lock → #dashboard · #AI</p>
+  <p class="badge version-pill">Admin in Blob · #lock → #dashboard · #AI</p>
 
   <section id="panel-lock" class="panel card glass hidden">
     <p class="eyebrow">Administration</p>
     <h1>Admin lock</h1>
-    <p class="muted">Keepclip <strong>Admin ID</strong> only — not user Keepclip ID.</p>
+    <p class="muted">Keepclip <strong>Admin ID</strong> is stored in <strong>Blob</strong> (not only this phone).</p>
+    <p class="fine" id="blobStatus">Checking Blob registration…</p>
     <form id="lockForm" class="link-form" style="margin-top:16px;max-width:420px">
-      <input name="user" class="input-lg" placeholder="keepclip-admin" autocomplete="username" required/>
+      <input name="user" class="input-lg" placeholder="keepclip-admin" value="keepclip-admin" autocomplete="username" required/>
       <input name="password" type="password" class="input-lg" placeholder="Admin password" autocomplete="current-password" required minlength="6"/>
       <p class="err hidden" id="lockErr"></p>
       <button class="btn btn-primary btn-lg" type="submit">Unlock admin</button>
@@ -46,6 +47,7 @@
     <h1>Admin dashboard</h1>
     <p class="settings-name" id="adminName">…</p>
     <p class="fine mono" id="adminUser"></p>
+    <p class="fine" id="adminBlobNote">Registered in Blob · db/admin/accounts.json</p>
     <div class="stat-grid" style="margin-top:16px">
       <div class="stat"><span class="stat-n" id="aStatUsers">—</span><span class="stat-l">Mapped IDs</span></div>
       <div class="stat"><span class="stat-n" id="aStatBugs">—</span><span class="stat-l">Bug reports</span></div>
@@ -55,7 +57,6 @@
       <a class="btn" href="/bug-lab" target="_blank" rel="noopener">Bug Lab</a>
       <button class="btn" type="button" id="btnAdminLogout">Lock admin</button>
     </div>
-    <p class="fine" id="adminMsg" style="margin-top:12px"></p>
   </section>
 
   <section id="panel-AI" class="panel card glass hidden">
@@ -63,10 +64,10 @@
       <h2>Administrator AI</h2>
       <a class="btn btn-sm" href="#dashboard">Dashboard</a>
     </div>
-    <p class="muted fine">Monitors Bug Detector L2 and mapped users. Creators only (behind #lock).</p>
+    <p class="muted fine">Monitors Bug Detector L2 and mapped users. Behind #lock only.</p>
     <div class="ai-log" id="aiLog"></div>
     <form id="aiForm" class="link-form">
-      <input id="aiInput" class="input-lg" placeholder="Ask: summary · bugs · users · dashboard…" autocomplete="off" required/>
+      <input id="aiInput" class="input-lg" placeholder="Ask: summary · bugs · users…" autocomplete="off" required/>
       <button class="btn btn-primary" type="submit">Send</button>
     </form>
     <p class="err hidden" id="aiErr"></p>
@@ -87,16 +88,16 @@
     });
   }
 
+  function requireAdmin() {
+    return !!KC.getAdmin();
+  }
+
   function paintDash() {
     var a = KC.getAdmin();
     if (!a) return;
     document.getElementById('adminName').textContent = a.displayName || 'Admin';
     document.getElementById('adminUser').textContent = a.username || 'keepclip-admin';
     document.getElementById('aStatUsers').textContent = Object.keys(KC.EMAIL_TO_ID || {}).length;
-  }
-
-  function requireAdmin() {
-    return !!KC.getAdmin();
   }
 
   function route() {
@@ -119,25 +120,75 @@
     }
     show('dashboard');
     paintDash();
-    // soft load bug count
-    refreshBugCount();
   }
 
-  async function refreshBugCount() {
-    var token = sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
-    if (!token) return;
+  // Ensure default admin exists in Blob
+  (async function ensureAdminBlob() {
+    var el = document.getElementById('blobStatus');
     try {
-      var r = await fetch('/api/admin-ai', {
+      await fetch('/api/admin-auth?action=ensure', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token },
-        body: JSON.stringify({ message: 'summary', adminToken: token }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'ensure',
+          username: 'keepclip-admin',
+          password: 'KeepclipAdmin2026',
+        }),
+      });
+      var st = await fetch('/api/admin-auth?action=status').then(function (r) { return r.json(); });
+      if (st.ok && st.registered) {
+        el.textContent = 'Blob: registered · ' + st.username + (st.seeded ? ' (just seeded)' : '');
+      } else {
+        el.textContent = 'Blob status: ' + (st.error || 'unknown');
+      }
+    } catch (e) {
+      el.textContent = 'Blob check failed: ' + (e.message || e);
+    }
+  })();
+
+  document.getElementById('lockForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = document.getElementById('lockErr');
+    err.classList.add('hidden');
+    var fd = new FormData(e.target);
+    var user = String(fd.get('user') || '').trim();
+    var password = String(fd.get('password') || '');
+    try {
+      var r = await fetch('/api/admin-auth?action=login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', username: user, password: password }),
       });
       var j = await r.json();
-      if (j.ok && j.snapshot) {
-        document.getElementById('aStatBugs').textContent = j.snapshot.bugCount != null ? j.snapshot.bugCount : '—';
+      if (!j.ok) {
+        err.textContent = j.error || 'Unlock failed';
+        err.classList.remove('hidden');
+        return;
       }
-    } catch (e) {}
-  }
+      // Mirror into local session for page guards
+      var local = KC.adminLogin(user, password);
+      if (!local.ok) {
+        // Force local seed if Blob ok but local hash differs
+        try {
+          localStorage.removeItem('keepclip.admin.v1');
+        } catch (e2) {}
+        local = KC.adminLogin(user, password);
+      }
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, password);
+      location.hash = 'dashboard';
+      route();
+    } catch (ex) {
+      err.textContent = String(ex.message || ex);
+      err.classList.remove('hidden');
+    }
+  });
+
+  document.getElementById('btnAdminLogout').addEventListener('click', function () {
+    KC.adminLogout();
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    location.hash = 'lock';
+    route();
+  });
 
   function addBubble(role, text, meta) {
     var log = document.getElementById('aiLog');
@@ -156,32 +207,6 @@
     log.scrollTop = log.scrollHeight;
   }
 
-  document.getElementById('lockForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var err = document.getElementById('lockErr');
-    err.classList.add('hidden');
-    var fd = new FormData(e.target);
-    var user = fd.get('user');
-    var password = fd.get('password');
-    var r = KC.adminLogin(user, password);
-    if (!r.ok) {
-      err.textContent = r.error || 'Unlock failed';
-      err.classList.remove('hidden');
-      return;
-    }
-    // Token for Admin AI API = password (matches server ADMIN / Bug Lab secrets when set the same)
-    sessionStorage.setItem(ADMIN_TOKEN_KEY, String(password));
-    location.hash = 'dashboard';
-    route();
-  });
-
-  document.getElementById('btnAdminLogout').addEventListener('click', function () {
-    KC.adminLogout();
-    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-    location.hash = 'lock';
-    route();
-  });
-
   document.getElementById('aiForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     if (!requireAdmin()) {
@@ -190,8 +215,6 @@
       return;
     }
     var input = document.getElementById('aiInput');
-    var err = document.getElementById('aiErr');
-    err.classList.add('hidden');
     var msg = input.value.trim();
     if (!msg) return;
     input.value = '';
@@ -200,19 +223,12 @@
     try {
       var r = await fetch('/api/admin-ai', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Admin-Token': token,
-        },
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token },
         body: JSON.stringify({ message: msg, adminToken: token }),
       });
       var j = await r.json();
       if (!j.ok) {
         addBubble('bot', j.error || 'AI locked', 'Admin AI');
-        if (r.status === 401) {
-          err.textContent = 'AI token rejected — lock out and unlock again with the admin password that matches Vercel ADMIN_AI_SECRET or BUG_LAB_SECRET.';
-          err.classList.remove('hidden');
-        }
         return;
       }
       addBubble('bot', j.reply || '…', 'Admin AI · ' + (j.engine || 'rules'));
