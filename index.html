@@ -3,67 +3,40 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>Keepclip — save the clips you’d hate to lose</title>
-<meta name="description" content="Keepclip V1.0.0 — clips cloud + board games vs bot."/>
-<meta name="theme-color" content="#e56b1f"/>
+<title>Keepclip</title>
 <link rel="stylesheet" href="/public/css/app.css"/>
 <script src="/public/js/session.js"></script>
+<script src="/public/js/bug-detector.js"></script>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="/"><span class="mark">K</span><span class="brand-text">Keepclip</span></a>
+    <a class="brand" href="/"><span class="mark">K</span> Keepclip</a>
     <nav class="nav">
-      <a href="/games.html#main">Games</a>
-      <a href="/dashboard.html#home">Dashboard</a>
       <a href="/docs.html">Docs</a>
-      <a class="btn btn-dark" href="/start.html#signin">Log in</a>
-      <a class="btn btn-primary" href="/start.html#signup">Sign up</a>
+      <a href="/start.html#signin">Sign in</a>
     </nav>
   </header>
-
   <section class="hero">
-    <p class="kicker">Private archive · Games · V1.0.0</p>
-    <h1>Keep the clips<br/><span class="accent">you’d hate to lose.</span></h1>
-    <p class="lead">Save public posts from TikTok, Instagram, Threads, and YouTube — plus board games vs bot. One Keepclip ID.</p>
-    <div class="row" style="margin-top:24px">
-      <a class="btn btn-primary btn-lg" id="btnGames" href="/games.html#main">Games</a>
-      <a class="btn btn-lg" id="btnDash" href="/dashboard.html#home">Dashboard</a>
-      <a class="btn btn-ghost btn-lg" href="/docs.html">How it works</a>
+    <p class="kicker">V1.0.1</p>
+    <h1>Save clips. Share codes. Play games.</h1>
+    <p class="lead">Dashboard for library · Games · Chat — one Keepclip ID.</p>
+    <div class="row actions-row">
+      <a class="btn btn-primary btn-lg" href="/dashboard.html#home">Dashboard</a>
+      <a class="btn btn-lg" href="/games.html#main">Games</a>
+      <a class="btn btn-lg" href="/chat.html#main">Chat</a>
+      <a class="btn btn-ghost" href="/start.html#signin">Sign in</a>
     </div>
   </section>
-
-  <div class="feature-row">
-    <div class="card">
-      <div class="card-icon">1</div>
-      <h3>Clips cloud</h3>
-      <p class="muted fine">Auto platform · one library · YourCode share across Vercel, DuckDNS, Netlify.</p>
-    </div>
-    <div class="card">
-      <div class="card-icon">2</div>
-      <h3>Board games</h3>
-      <p class="muted fine">Tic Tac Toe, Connect Four, Memory, RPS — play vs bot. Friends mode locked (coming soon).</p>
-    </div>
-    <div class="card">
-      <div class="card-icon">3</div>
-      <h3>One Keepclip ID</h3>
-      <p class="muted fine">Games and Dashboard both need login. Same account, separate Admin ID.</p>
-    </div>
-  </div>
-
-  <p class="footer">Keepclip V1.0.0</p>
+  <p class="footer">Keepclip V1.0.1</p>
 </div>
 <script>
-(function () {
-  // Links always go to target pages; those pages redirect to start if logged out.
-  // If already logged in, stay direct.
-  function go(path, hash) {
-    return path + (hash || '');
-  }
-  var g = document.getElementById('btnGames');
-  var d = document.getElementById('btnDash');
-  if (g) g.href = go('/games.html', '#main');
-  if (d) d.href = go('/dashboard.html', '#home');
+(function(){
+  try {
+    if (window.KC && KC.getUser && KC.getUser()) {
+      /* already signed in */
+    }
+  } catch (e) {}
 })();
 </script>
 </body>
