@@ -26,48 +26,39 @@
       <a href="#AI" data-tab="AI">AI</a>
     </nav>
   </header>
-  <p class="badge version-pill">Admin in Blob · #lock → #dashboard · #AI</p>
-
+  <p class="badge version-pill">Admin in Blob · secured</p>
   <section id="panel-lock" class="panel card glass hidden">
     <p class="eyebrow">Administration</p>
     <h1>Admin lock</h1>
-    <p class="muted">Keepclip <strong>Admin ID</strong> is stored in <strong>Blob</strong> (not only this phone).</p>
-    <p class="fine" id="blobStatus">Checking Blob registration…</p>
+    <p class="muted">Admin ID is verified against <strong>Blob</strong>.</p>
+    <p class="fine" id="blobStatus">Checking Blob…</p>
     <form id="lockForm" class="link-form" style="margin-top:16px;max-width:420px">
       <input name="user" class="input-lg" placeholder="keepclip-admin" value="keepclip-admin" autocomplete="username" required/>
       <input name="password" type="password" class="input-lg" placeholder="Admin password" autocomplete="current-password" required minlength="6"/>
       <p class="err hidden" id="lockErr"></p>
       <button class="btn btn-primary btn-lg" type="submit">Unlock admin</button>
     </form>
-    <p class="fine" style="margin-top:14px"><a class="link" href="/start.html#signin">User login</a></p>
   </section>
-
   <section id="panel-dashboard" class="panel card glass hidden">
     <p class="eyebrow">Unlocked</p>
     <h1>Admin dashboard</h1>
     <p class="settings-name" id="adminName">…</p>
     <p class="fine mono" id="adminUser"></p>
-    <p class="fine" id="adminBlobNote">Registered in Blob · db/admin/accounts.json</p>
     <div class="stat-grid" style="margin-top:16px">
       <div class="stat"><span class="stat-n" id="aStatUsers">—</span><span class="stat-l">Mapped IDs</span></div>
       <div class="stat"><span class="stat-n" id="aStatBugs">—</span><span class="stat-l">Bug reports</span></div>
     </div>
     <div class="row actions-row">
-      <a class="btn btn-primary" href="#AI">Open Admin AI</a>
+      <a class="btn btn-primary" href="#AI">Admin AI</a>
       <a class="btn" href="/bug-lab" target="_blank" rel="noopener">Bug Lab</a>
-      <button class="btn" type="button" id="btnAdminLogout">Lock admin</button>
+      <button class="btn" type="button" id="btnAdminLogout">Lock</button>
     </div>
   </section>
-
   <section id="panel-AI" class="panel card glass hidden">
-    <div class="panel-head">
-      <h2>Administrator AI</h2>
-      <a class="btn btn-sm" href="#dashboard">Dashboard</a>
-    </div>
-    <p class="muted fine">Monitors Bug Detector L2 and mapped users. Behind #lock only.</p>
+    <div class="panel-head"><h2>Administrator AI</h2><a class="btn btn-sm" href="#dashboard">Dashboard</a></div>
     <div class="ai-log" id="aiLog"></div>
     <form id="aiForm" class="link-form">
-      <input id="aiInput" class="input-lg" placeholder="Ask: summary · bugs · users…" autocomplete="off" required/>
+      <input id="aiInput" class="input-lg" placeholder="summary · bugs · users" required/>
       <button class="btn btn-primary" type="submit">Send</button>
     </form>
     <p class="err hidden" id="aiErr"></p>
@@ -77,7 +68,6 @@
 <script>
 (function () {
   var ADMIN_TOKEN_KEY = 'keepclip.admin.ai.token';
-
   function show(name) {
     ['lock', 'dashboard', 'AI'].forEach(function (n) {
       var el = document.getElementById('panel-' + n);
@@ -87,11 +77,7 @@
       a.classList.toggle('on', a.getAttribute('data-tab') === name);
     });
   }
-
-  function requireAdmin() {
-    return !!KC.getAdmin();
-  }
-
+  function requireAdmin() { return !!KC.getAdmin(); }
   function paintDash() {
     var a = KC.getAdmin();
     if (!a) return;
@@ -99,7 +85,6 @@
     document.getElementById('adminUser').textContent = a.username || 'keepclip-admin';
     document.getElementById('aStatUsers').textContent = Object.keys(KC.EMAIL_TO_ID || {}).length;
   }
-
   function route() {
     var h = (location.hash || '').replace(/^#/, '') || '';
     if (h === 'ai') h = 'AI';
@@ -108,44 +93,25 @@
       show('lock');
       return;
     }
-    if (h === 'lock') {
-      location.hash = 'dashboard';
-      show('dashboard');
-      paintDash();
-      return;
-    }
-    if (h === 'AI') {
-      show('AI');
-      return;
-    }
+    if (h === 'lock') { location.hash = 'dashboard'; show('dashboard'); paintDash(); return; }
+    if (h === 'AI') { show('AI'); return; }
     show('dashboard');
     paintDash();
   }
-
-  // Ensure default admin exists in Blob
-  (async function ensureAdminBlob() {
+  (async function () {
     var el = document.getElementById('blobStatus');
     try {
       await fetch('/api/admin-auth?action=ensure', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'ensure',
-          username: 'keepclip-admin',
-          password: 'KeepclipAdmin2026',
-        }),
+        body: JSON.stringify({ action: 'ensure' }),
       });
       var st = await fetch('/api/admin-auth?action=status').then(function (r) { return r.json(); });
-      if (st.ok && st.registered) {
-        el.textContent = 'Blob: registered · ' + st.username + (st.seeded ? ' (just seeded)' : '');
-      } else {
-        el.textContent = 'Blob status: ' + (st.error || 'unknown');
-      }
+      el.textContent = st.ok && st.registered ? ('Blob: registered · ' + st.username) : ('Blob: ' + (st.error || 'unknown'));
     } catch (e) {
-      el.textContent = 'Blob check failed: ' + (e.message || e);
+      el.textContent = 'Blob check failed';
     }
   })();
-
   document.getElementById('lockForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     var err = document.getElementById('lockErr');
@@ -160,18 +126,10 @@
         body: JSON.stringify({ action: 'login', username: user, password: password }),
       });
       var j = await r.json();
-      if (!j.ok) {
-        err.textContent = j.error || 'Unlock failed';
-        err.classList.remove('hidden');
-        return;
-      }
-      // Mirror into local session for page guards
+      if (!j.ok) { err.textContent = j.error || 'Unlock failed'; err.classList.remove('hidden'); return; }
       var local = KC.adminLogin(user, password);
       if (!local.ok) {
-        // Force local seed if Blob ok but local hash differs
-        try {
-          localStorage.removeItem('keepclip.admin.v1');
-        } catch (e2) {}
+        try { localStorage.removeItem('keepclip.admin.v1'); } catch (e2) {}
         local = KC.adminLogin(user, password);
       }
       sessionStorage.setItem(ADMIN_TOKEN_KEY, password);
@@ -182,38 +140,26 @@
       err.classList.remove('hidden');
     }
   });
-
   document.getElementById('btnAdminLogout').addEventListener('click', function () {
     KC.adminLogout();
     sessionStorage.removeItem(ADMIN_TOKEN_KEY);
     location.hash = 'lock';
     route();
   });
-
   function addBubble(role, text, meta) {
     var log = document.getElementById('aiLog');
     var div = document.createElement('div');
     div.className = 'ai-bubble ' + (role === 'user' ? 'user' : 'bot');
-    if (meta) {
-      var m = document.createElement('div');
-      m.className = 'ai-meta';
-      m.textContent = meta;
-      div.appendChild(m);
-    }
+    if (meta) { var m = document.createElement('div'); m.className = 'ai-meta'; m.textContent = meta; div.appendChild(m); }
     var body = document.createElement('div');
     body.textContent = text;
     div.appendChild(body);
     log.appendChild(div);
     log.scrollTop = log.scrollHeight;
   }
-
   document.getElementById('aiForm').addEventListener('submit', async function (e) {
     e.preventDefault();
-    if (!requireAdmin()) {
-      location.hash = 'lock';
-      route();
-      return;
-    }
+    if (!requireAdmin()) { location.hash = 'lock'; route(); return; }
     var input = document.getElementById('aiInput');
     var msg = input.value.trim();
     if (!msg) return;
@@ -227,21 +173,14 @@
         body: JSON.stringify({ message: msg, adminToken: token }),
       });
       var j = await r.json();
-      if (!j.ok) {
-        addBubble('bot', j.error || 'AI locked', 'Admin AI');
-        return;
-      }
+      if (!j.ok) { addBubble('bot', j.error || 'AI locked', 'Admin AI'); return; }
       addBubble('bot', j.reply || '…', 'Admin AI · ' + (j.engine || 'rules'));
-      document.getElementById('aiEngine').textContent =
-        'Engine: ' + (j.engine || '—') + (j.snapshot ? ' · bugs ' + j.snapshot.bugCount : '');
-      if (j.snapshot && j.snapshot.bugCount != null) {
-        document.getElementById('aStatBugs').textContent = j.snapshot.bugCount;
-      }
+      document.getElementById('aiEngine').textContent = 'Engine: ' + (j.engine || '—');
+      if (j.snapshot && j.snapshot.bugCount != null) document.getElementById('aStatBugs').textContent = j.snapshot.bugCount;
     } catch (ex) {
       addBubble('bot', String(ex.message || ex), 'Error');
     }
   });
-
   window.addEventListener('hashchange', route);
   if (!location.hash) location.hash = requireAdmin() ? 'dashboard' : 'lock';
   route();
