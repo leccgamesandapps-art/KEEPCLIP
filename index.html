@@ -6,6 +6,7 @@
 <title>Keepclip</title>
 <link rel="stylesheet" href="/public/css/app.css"/>
 <script src="/public/js/session.js"></script>
+<script src="/public/js/site-lock.js"></script>
 <script src="/public/js/bug-detector.js"></script>
 </head>
 <body>
@@ -18,9 +19,9 @@
     </nav>
   </header>
   <section class="hero">
-    <p class="kicker">V1.0.1</p>
+    <p class="kicker">V1.0.1+</p>
     <h1>Save clips. Share codes. Play games.</h1>
-    <p class="lead">Dashboard for library · Games · Chat — one Keepclip ID.</p>
+    <p class="lead">Dashboard · Games · Chat — server accounts + YourCode KC…</p>
     <div class="row actions-row">
       <a class="btn btn-primary btn-lg" href="/dashboard.html#home">Dashboard</a>
       <a class="btn btn-lg" href="/games.html#main">Games</a>
@@ -28,16 +29,7 @@
       <a class="btn btn-ghost" href="/start.html#signin">Sign in</a>
     </div>
   </section>
-  <p class="footer">Keepclip V1.0.1</p>
+  <p class="footer">Keepclip · Improved from previous systems</p>
 </div>
-<script>
-(function(){
-  try {
-    if (window.KC && KC.getUser && KC.getUser()) {
-      /* already signed in */
-    }
-  } catch (e) {}
-})();
-</script>
 </body>
 </html>

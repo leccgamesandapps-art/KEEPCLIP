@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="/public/css/app.css"/>
 <script src="/public/js/session.js"></script>
 <script src="/public/js/app.js"></script>
+<script src="/public/js/site-lock.js"></script>
+<script src="/public/js/bug-detector.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -27,7 +29,7 @@
         <a href="#signin" data-mode="signin">Log in</a>
       </div>
       <h1 id="title" style="font-family:var(--display);font-size:1.85rem;margin:10px 0 6px">Create account</h1>
-      <p class="muted" id="sub">One Keepclip ID for dashboard and games.</p>
+      <p class="muted" id="sub">Local vault + server account (SHA256) — same idea as previous repo.</p>
       <form id="form" style="margin-top:18px">
         <label id="nameField">Name<input name="name" autocomplete="name" placeholder="Your name"/></label>
         <label>Email<input name="email" type="email" required autocomplete="email" placeholder="you@email.com"/></label>
@@ -38,7 +40,7 @@
       <p class="fine" style="margin-top:18px;text-align:center">Admin? <a class="link" href="/admin.html#lock">admin.html#lock</a></p>
     </div>
   </div>
-  <p class="footer">Keepclip V1.0.0 · User login</p>
+  <p class="footer">Keepclip · User login · Server + local</p>
 </div>
 <script>
 (function () {
@@ -47,7 +49,6 @@
       var q = new URLSearchParams(location.search);
       var n = q.get('next');
       if (n && n.charAt(0) === '/') return n;
-      // also allow next in hash query: #signin?next=...
       var h = location.hash || '';
       var qi = h.indexOf('?');
       if (qi >= 0) {
@@ -77,8 +78,8 @@
     document.getElementById('title').textContent = m === 'signin' ? 'Welcome back' : 'Create account';
     document.getElementById('sub').textContent =
       m === 'signin'
-        ? 'Log in to open Games or Dashboard.'
-        : 'One Keepclip ID for clips and board games.';
+        ? 'Server account + local vault (previous-style login).'
+        : 'Registers on Blob (SHA256) and local Keepclip ID.';
     nameField.classList.toggle('hidden', m !== 'signup');
     document.getElementById('submitBtn').textContent = m === 'signin' ? 'Log in' : 'Create account';
     document.querySelectorAll('#modeTabs a').forEach(function (a) {
@@ -88,15 +89,55 @@
   window.addEventListener('hashchange', paint);
   paint();
 
-  form.addEventListener('submit', function (e) {
+  form.addEventListener('submit', async function (e) {
     e.preventDefault();
     err.classList.add('hidden');
     var fd = new FormData(form);
     var m = mode();
+    var email = fd.get('email');
+    var password = fd.get('password');
+    var name = fd.get('name');
+
+    // 1) Server account (previous-style) — additive
+    try {
+      var sr = await fetch('/api/account?action=' + (m === 'signin' ? 'login' : 'register'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: m === 'signin' ? 'login' : 'register',
+          email: email,
+          password: password,
+          displayName: name || undefined,
+        }),
+      });
+      var sj = await sr.json();
+      if (!sj.ok && m === 'signin') {
+        // fall through to local only for older device accounts
+      } else if (!sj.ok && m === 'signup') {
+        err.textContent = sj.error || 'Server register failed';
+        err.classList.remove('hidden');
+        // still allow local register below
+      }
+      if (sj.ok && sj.accountId) {
+        try {
+          sessionStorage.setItem('keepclip.server.accountId', sj.accountId);
+        } catch (e2) {}
+      }
+    } catch (ex) {
+      /* offline — local still works */
+    }
+
+    // 2) Local vault (unchanged system)
     var r =
       m === 'signin'
-        ? KC.login(fd.get('email'), fd.get('password'))
-        : KC.register(fd.get('name'), fd.get('email'), fd.get('password'));
+        ? KC.login(email, password)
+        : KC.register(name, email, password);
+    if (!r.ok) {
+      // If server ok but local empty, force local register/login bind
+      if (m === 'signin') {
+        r = KC.register(name || email.split('@')[0], email, password);
+      }
+    }
     if (!r.ok) {
       err.textContent = r.error || 'Failed';
       err.classList.remove('hidden');
