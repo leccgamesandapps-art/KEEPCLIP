@@ -1,13 +1,29 @@
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Session-Token');
   if (req.method === 'OPTIONS') return res.status(204).end();
 
   const token = process.env.CLOUD_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN;
   const action = String(req.query.action || '').toLowerCase();
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const userId = String(body.userId || req.query.userId || '').trim();
+
+  let sessionUser = null;
+  try {
+    const { verifyToken, getBearer } = require('./_lib/security');
+    sessionUser = verifyToken(getBearer(req) || body.sessionToken);
+  } catch (e) {}
+  function requireOwner(uid) {
+    if (!uid) return { ok: false, error: 'userId required', status: 400 };
+    if (!sessionUser || sessionUser.kind !== 'user') {
+      return { ok: false, error: 'Session required', status: 401 };
+    }
+    if (String(sessionUser.sub) !== String(uid)) {
+      return { ok: false, error: 'Forbidden — ownership mismatch', status: 403 };
+    }
+    return { ok: true };
+  }
 
   const PRESERVED = [
     '1daf4af3-b4e8-45c3-8349-4b1b342908e0',
@@ -54,10 +70,7 @@ module.exports = async function handler(req, res) {
 
     const title =
       m.title || m.caption || m.desc || m.description ||
-      (platform === 'instagram' ? 'Instagram ' + id : null) ||
-      (platform === 'tiktok' ? 'TikTok ' + id : null) ||
-      id;
-
+      (platform + ' ' + id).trim();
     const author = m.author || m.authorName || m.username || '';
 
     return { platform, url, title, author };
@@ -65,6 +78,10 @@ module.exports = async function handler(req, res) {
 
   if (action === 'ensure' || action === 'identity') {
     if (!userId) return res.status(400).json({ ok: false, error: 'userId required' });
+    {
+      const gate = requireOwner(userId);
+      if (!gate.ok) return res.status(gate.status || 401).json({ ok: false, error: gate.error });
+    }
     if (!token) {
       return res.status(200).json({ ok: true, created: false, user: { userId, cloud: 'local' } });
     }
@@ -72,41 +89,13 @@ module.exports = async function handler(req, res) {
     const listed = await list({ prefix: `db/users/${userId}.json`, token });
     if (listed.blobs[0] && listed.blobs[0].url) {
       const data = await (await fetch(listed.blobs[0].url)).json();
-      let changed = false;
-      if (body.email && !data.email) {
-        data.email = String(body.email).trim().toLowerCase();
-        changed = true;
-      }
-      if (body.displayName && !data.displayName) {
-        data.displayName = body.displayName;
-        changed = true;
-      }
-      for (const [em, id] of Object.entries(EMAIL_TO_ID)) {
-        if (id === userId && !data.email) {
-          data.email = em;
-          changed = true;
-        }
-      }
-      if (changed) {
-        await put(`db/users/${userId}.json`, JSON.stringify(data), {
-          access: 'public',
-          contentType: 'application/json',
-          token,
-          addRandomSuffix: false,
-        });
-      }
-      return res.status(200).json({ ok: true, created: false, user: data, patched: changed });
+      return res.status(200).json({ ok: true, created: false, user: data });
     }
-    const mappedEmail =
-      (body.email && String(body.email).trim().toLowerCase()) ||
-      Object.keys(EMAIL_TO_ID).find(function (em) { return EMAIL_TO_ID[em] === userId; }) ||
-      null;
     const user = {
       userId,
-      email: mappedEmail,
-      displayName: body.displayName || (mappedEmail ? mappedEmail.split('@')[0] : null),
+      email: body.email ? String(body.email).trim().toLowerCase() : null,
+      displayName: body.displayName || null,
       createdAt: new Date().toISOString(),
-      version: 'V1.0.0',
     };
     await put(`db/users/${userId}.json`, JSON.stringify(user), {
       access: 'public',
@@ -118,67 +107,51 @@ module.exports = async function handler(req, res) {
   }
 
   if (action === 'preserved') {
-    return res.status(200).json({
-      ok: true,
-      ids: PRESERVED,
-      accounts: [
-        { userId: '27e4886e-e9cf-4e7d-8640-a08b81b5be86', email: 'leccgamesandapps@gmail.com' },
-        { userId: '1daf4af3-b4e8-45c3-8349-4b1b342908e0', email: 'myhackercocobean@gmail.com' },
-      ],
-    });
+    return res.status(403).json({ ok: false, error: 'Forbidden' });
   }
 
   async function loadOwnerLibrary(ownerId) {
-    if (!token || !ownerId) return { ownerId, items: [], count: 0 };
-    const { list } = require('@vercel/blob');
     const out = [];
+    if (!token || !ownerId) return { ownerId, items: out, count: 0 };
+    const { list } = require('@vercel/blob');
     try {
       const listedIdx = await list({ prefix: `users/${ownerId}/index.json`, token });
       const idxBlob = (listedIdx.blobs || []).find(function (b) {
-        return b.pathname && b.pathname.endsWith('index.json');
+        return b.pathname === `users/${ownerId}/index.json`;
       });
-      if (idxBlob && idxBlob.url) {
-        const data = await (await fetch(idxBlob.url)).json();
-        const items = (data && data.items) || {};
-        for (const [vid, item] of Object.entries(items)) {
-          const meta = (item && item.meta) || {};
-          const files = (item && item.files) || {};
-          const inferred = inferPlatformAndUrl(vid, meta, files);
-
-          // Prefer explicit extension keys (cover.webp / video.mp4) then short keys
-          const thumb = pickFile(files, [
-            'cover.webp', 'cover.jpg', 'cover.png', 'cover',
-            'img_0.webp', 'img_0.jpg', 'img_0', 'thumb',
-          ]) || meta.thumb || meta.coverUrl || '';
-
-          const play = pickFile(files, [
-            'video.mp4', 'video.webm', 'video',
-          ]) || meta.playUrl || meta.downloadUrl || '';
-
-          const images = [];
-          for (let i = 0; i < 20; i++) {
-            const u = pickFile(files, ['img_' + i + '.webp', 'img_' + i + '.jpg', 'img_' + i + '.png', 'img_' + i]);
-            if (u) images.push(u);
-          }
-
-          out.push({
-            id: String(vid),
-            url: inferred.url,
-            platform: inferred.platform,
-            title: inferred.title,
-            author: inferred.author,
-            thumb: thumb,
-            mediaType: meta.mediaType || (play ? 'video' : images.length ? 'carousel' : thumb ? 'image' : 'unknown'),
-            playUrl: play,
-            images: images,
-            yourCode: meta.yourCode || null,
-            shareCode: meta.shareCode || null,
-            savedAt: (item && item.updatedAt) || meta.savedAt || new Date().toISOString(),
-            ownerId: ownerId,
-            fromBlob: true,
-            files: files,
-          });
+      if (!idxBlob) return { ownerId, items: out, count: 0 };
+      const index = await (await fetch(idxBlob.url)).json();
+      const items = Array.isArray(index.items) ? index.items : Array.isArray(index) ? index : [];
+      for (const item of items) {
+        const vid = item.id || item.videoId || item.key;
+        if (!vid) continue;
+        const meta = item.meta || item || {};
+        const files = item.files || {};
+        const inferred = inferPlatformAndUrl(vid, meta, files);
+        const play = pickFile(files, ['video.mp4', 'video', 'play.mp4']);
+        const thumb = pickFile(files, ['cover.webp', 'cover.jpg', 'cover.png', 'thumb.webp', 'thumb.jpg']) || meta.thumb || '';
+        const images = [];
+        for (let i = 0; i < 20; i++) {
+          const u = pickFile(files, ['img_' + i + '.webp', 'img_' + i + '.jpg', 'img_' + i + '.png', 'img_' + i]);
+          if (u) images.push(u);
         }
+        out.push({
+          id: String(vid),
+          url: inferred.url,
+          platform: inferred.platform,
+          title: inferred.title,
+          author: inferred.author,
+          thumb: thumb,
+          mediaType: meta.mediaType || (play ? 'video' : images.length ? 'carousel' : thumb ? 'image' : 'unknown'),
+          playUrl: play,
+          images: images,
+          yourCode: meta.yourCode || null,
+          shareCode: meta.shareCode || null,
+          savedAt: (item && item.updatedAt) || meta.savedAt || new Date().toISOString(),
+          ownerId: ownerId,
+          fromBlob: true,
+          files: files,
+        });
       }
     } catch (e) {
       console.warn('loadOwnerLibrary', ownerId, e && e.message);
@@ -187,67 +160,24 @@ module.exports = async function handler(req, res) {
   }
 
   if (action === 'transfer' || action === 'library') {
+    let _uid = userId || String(req.query.ownerId || '').trim();
+    if (!_uid && body.email) {
+      const em = String(body.email).trim().toLowerCase();
+      if (EMAIL_TO_ID[em]) _uid = EMAIL_TO_ID[em];
+    }
+    {
+      const gate = requireOwner(_uid);
+      if (!gate.ok) return res.status(gate.status || 401).json({ ok: false, error: gate.error });
+    }
     if (!token) {
-      return res.status(200).json({ ok: false, error: 'Blob token missing', items: [] });
+      return res.status(200).json({ ok: false, error: 'No Blob token', items: [] });
     }
-    const { list } = require('@vercel/blob');
-    let uid = userId || String(req.query.ownerId || '').trim();
-    const email = String(body.email || req.query.email || '').trim().toLowerCase();
-    if (!uid && email && EMAIL_TO_ID[email]) uid = EMAIL_TO_ID[email];
-
-    let user = null;
-    if (uid) {
-      try {
-        const listed = await list({ prefix: `db/users/${uid}.json`, token });
-        if (listed.blobs[0] && listed.blobs[0].url) {
-          user = await (await fetch(listed.blobs[0].url)).json();
-        }
-      } catch (e) {}
-    }
-    if (user && !user.email) {
-      for (const [em, id] of Object.entries(EMAIL_TO_ID)) {
-        if (id === uid) user.email = em;
-      }
-    }
-
-    const owners = [];
-    if (uid) owners.push(uid);
-    if (user && user.cloudId_s1) owners.push(user.cloudId_s1);
-    if (user && user.cloudId_s2) owners.push(user.cloudId_s2);
-    if (uid === '27e4886e-e9cf-4e7d-8640-a08b81b5be86') {
-      owners.push('kc1_sesf3ej84w', 'kc2_wcp7j6ex5x');
-    }
-    const unique = [...new Set(owners.filter(Boolean))];
-
-    const merged = [];
-    const seen = new Set();
-    const sources = [];
-    for (const oid of unique) {
-      const lib = await loadOwnerLibrary(oid);
-      sources.push({ ownerId: oid, count: lib.count });
-      for (const it of lib.items) {
-        const key = it.id || ((it.url || '') + '|' + it.thumb);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        merged.push(it);
-      }
-    }
-
-    merged.sort(function (a, b) {
-      return String(b.savedAt || '').localeCompare(String(a.savedAt || ''));
-    });
-
+    const lib = await loadOwnerLibrary(_uid);
     return res.status(200).json({
       ok: true,
-      userId: uid || null,
-      email: (user && user.email) || email || null,
-      user: user,
-      sources: sources,
-      count: merged.length,
-      items: merged,
-      range: merged.length
-        ? { earliest: merged[merged.length - 1].savedAt, latest: merged[0].savedAt }
-        : null,
+      userId: _uid || null,
+      items: lib.items,
+      count: lib.count,
     });
   }
 
