@@ -26,6 +26,7 @@ module.exports = async function handler(req, res) {
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const action = String(req.query.action || body.action || '').toLowerCase();
 
+  // —— original public lookup (kept) + extra: also accept action=get ——
   if (action === 'public' || action === 'get') {
     const c = String(req.query.code || body.code || '')
       .toLowerCase()
@@ -37,9 +38,27 @@ module.exports = async function handler(req, res) {
       return res.status(404).json({ ok: false, error: 'Not found' });
     }
     const share = await (await fetch(listed.blobs[0].url)).json();
-    return res.status(200).json({ ok: true, share });
+    const urls = shareUrlsFor(req, share.code || c);
+    // original shape + extras (urls) — nothing removed
+    return res.status(200).json({
+      ok: true,
+      share,
+      urls,
+      // flat fields so older share.html still works
+      code: share.code,
+      yourCode: share.yourCode || share.code,
+      url: share.url,
+      platform: share.platform,
+      title: share.title,
+      author: share.author,
+      thumb: share.thumb,
+      playUrl: share.playUrl,
+      mediaType: share.mediaType,
+      images: share.images || [],
+    });
   }
 
+  // —— original create (kept) + store playUrl/images if present ——
   if (action === 'create') {
     if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
     const c = code();

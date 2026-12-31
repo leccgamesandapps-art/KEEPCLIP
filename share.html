@@ -2,32 +2,107 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Share — Keepclip</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Shared clip — Keepclip</title>
 <link rel="stylesheet" href="/public/css/app.css"/>
 <script src="/public/js/bug-detector.js"></script>
+<style>
+.share-stage{margin-top:14px}
+.share-stage video,.share-stage img{width:100%;max-height:70vh;border-radius:16px;background:#111;object-fit:contain}
+.share-links{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.share-links a{word-break:break-all}
+</style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><a class="brand" href="/"><span class="mark">K</span> Keepclip</a></header>
+  <header class="top">
+    <a class="brand" href="/"><span class="mark">K</span> Keepclip</a>
+    <nav class="nav"><a href="/dashboard.html#saved">Library</a></nav>
+  </header>
   <section class="card glass">
-    <h1>Shared clip</h1>
-    <p class="muted" id="msg">Loading…</p>
-    <div id="box"></div>
+    <p class="eyebrow">Shared · YourCode</p>
+    <h1 id="title">Loading…</h1>
+    <p class="fine" id="meta"></p>
+    <div class="share-stage" id="stage"></div>
+    <p class="fine mono break" id="src"></p>
+    <div class="share-links" id="links"></div>
+    <div class="row actions-row" style="margin-top:16px">
+      <a class="btn btn-primary" href="/dashboard.html#link">Save your own clips</a>
+      <a class="btn" href="/">Home</a>
+    </div>
+    <p class="err hidden" id="err"></p>
   </section>
 </div>
 <script>
-(function(){
-  var code = new URLSearchParams(location.search).get('code') || (location.pathname.split('/').pop()||'');
-  if(!code || code === 'share.html'){ document.getElementById('msg').textContent = 'Missing code'; return; }
-  fetch('/api/share?action=get&code=' + encodeURIComponent(code))
-    .then(function(r){ return r.json(); })
-    .then(function(j){
-      if(!j.ok){ document.getElementById('msg').textContent = j.error || 'Not found'; return; }
-      document.getElementById('msg').textContent = j.title || 'Clip';
-      document.getElementById('box').innerHTML = '<p class="fine">' + (j.platform||'') + '</p><p class="fine mono">' + (j.url||'') + '</p>';
+(function () {
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/"/g, '&quot;');
+  }
+  var code =
+    new URLSearchParams(location.search).get('code') ||
+    (location.pathname.split('/').pop() || '');
+  if (!code || code === 'share.html' || code === 'share') {
+    document.getElementById('title').textContent = 'Missing code';
+    return;
+  }
+  // try public then get (both supported)
+  function load(action) {
+    return fetch('/api/share?action=' + action + '&code=' + encodeURIComponent(code)).then(function (r) {
+      return r.json();
+    });
+  }
+  load('public')
+    .then(function (j) {
+      if (!j.ok) return load('get');
+      return j;
     })
-    .catch(function(e){ document.getElementById('msg').textContent = String(e.message||e); if(window.KCBug) KCBug.report('share-page', String(e.message||e), {stack:e.stack||''}); });
+    .then(function (j) {
+      if (!j || !j.ok) {
+        document.getElementById('title').textContent = 'Not found';
+        document.getElementById('err').textContent = (j && j.error) || 'Share missing';
+        document.getElementById('err').classList.remove('hidden');
+        return;
+      }
+      var s = j.share || j;
+      document.getElementById('title').textContent = s.title || j.title || 'Shared clip';
+      document.getElementById('meta').textContent =
+        [s.platform || j.platform || '', s.author || j.author || '', s.yourCode || s.code || code]
+          .filter(Boolean)
+          .join(' · ');
+      document.getElementById('src').textContent = s.url || j.url || '';
+      var stage = document.getElementById('stage');
+      var play = s.playUrl || j.playUrl || '';
+      var thumb = s.thumb || j.thumb || '';
+      if (play) {
+        stage.innerHTML =
+          '<video controls playsinline preload="metadata"' +
+          (thumb ? ' poster="' + esc(thumb) + '"' : '') +
+          ' src="' + esc(play) + '"></video>';
+      } else if (thumb) {
+        stage.innerHTML = '<img src="' + esc(thumb) + '" alt=""/>';
+      } else {
+        stage.innerHTML = '<p class="muted">No media preview on this share</p>';
+      }
+      var urls = j.urls || {};
+      var linkEl = document.getElementById('links');
+      var rows = [];
+      if (urls.vercel) rows.push('Vercel · <a class="link" href="' + esc(urls.vercel) + '">' + esc(urls.vercel) + '</a>');
+      if (urls.duckdns) rows.push('DuckDNS · <a class="link" href="' + esc(urls.duckdns) + '">' + esc(urls.duckdns) + '</a>');
+      if (urls.netlify) rows.push('Netlify · <a class="link" href="' + esc(urls.netlify) + '">' + esc(urls.netlify) + '</a>');
+      if (!rows.length) {
+        var u = location.origin + '/share/' + encodeURIComponent(s.code || code);
+        rows.push('<a class="link" href="' + esc(u) + '">' + esc(u) + '</a>');
+      }
+      linkEl.innerHTML = rows.map(function (r) { return '<p class="fine">' + r + '</p>'; }).join('');
+    })
+    .catch(function (e) {
+      document.getElementById('title').textContent = 'Error';
+      document.getElementById('err').textContent = String(e.message || e);
+      document.getElementById('err').classList.remove('hidden');
+    });
 })();
 </script>
 </body>
