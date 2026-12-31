@@ -23,19 +23,9 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
 
   const token = process.env.CLOUD_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN;
-  const action = String(req.query.action || bodyAction(req) || '').toLowerCase();
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  const action = String(req.query.action || body.action || '').toLowerCase();
 
-  function bodyAction(r) {
-    try {
-      const b = typeof r.body === 'string' ? JSON.parse(r.body || '{}') : r.body || {};
-      return b.action || '';
-    } catch (e) {
-      return '';
-    }
-  }
-
-  // Original: public lookup — full share object
   if (action === 'public' || action === 'get') {
     const c = String(req.query.code || body.code || '')
       .toLowerCase()
@@ -43,12 +33,13 @@ module.exports = async function handler(req, res) {
     if (!c) return res.status(400).json({ ok: false, error: 'code required' });
     if (!token) return res.status(200).json({ ok: false, error: 'Storage offline' });
     const listed = await list({ prefix: `db/shares/${c}.json`, token });
-    if (!listed.blobs[0]?.url) return res.status(404).json({ ok: false, error: 'Not found' });
+    if (!listed.blobs[0] || !listed.blobs[0].url) {
+      return res.status(404).json({ ok: false, error: 'Not found' });
+    }
     const share = await (await fetch(listed.blobs[0].url)).json();
-    return res.status(200).json({ ok: true, share, ...share });
+    return res.status(200).json({ ok: true, share });
   }
 
-  // Original create — same fields, YourCode, triple hosts
   if (action === 'create') {
     if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
     const c = code();
